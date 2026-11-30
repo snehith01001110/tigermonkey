@@ -45,7 +45,7 @@ const viewer = OpenSeadragon({
   springStiffness: 6.5,
   blendTime: reduceMotion ? 0 : 0.25,
   // Each cached tile is a 4 MB texture; a screen needs about 20, so keep video memory modest.
-  maxImageCacheCount: finePointer ? 96 : 40,
+  maxImageCacheCount: finePointer ? 96 : 32,
   tileRetryMax: 2,
   // The mouse is handled below; OpenSeadragon keeps touch and pen.
   gestureSettingsMouse: { scrollToZoom: false, clickToZoom: false, dblClickToZoom: false, dragToPan: false, flickEnabled: false },
@@ -144,6 +144,11 @@ window.addEventListener("resize", () => {
   cachedInsets = null;
   mapSize = null;
   viewer.viewport.setMargins(insets());
+  // At the whole-painting view (for example after rotating a phone), fit it again.
+  if (viewer.world.getItemCount() && !zoomedIn()) {
+    stopMotion();
+    viewer.viewport.goHome(true);
+  }
 });
 
 function tileBase() {
@@ -162,12 +167,31 @@ function insets() {
 function readInsets() {
   const style = getComputedStyle(root);
   const px = (name) => parseFloat(style.getPropertyValue(name)) || 0;
+  const safe = safeArea();
   return {
-    top: px("--inset-top"),
-    right: px("--inset-right"),
-    bottom: px("--inset-bottom"),
-    left: px("--inset-left"),
+    top: px("--inset-top") + safe.top,
+    right: px("--inset-right") + safe.right,
+    bottom: px("--inset-bottom") + safe.bottom,
+    left: px("--inset-left") + safe.left,
   };
+}
+
+/** The notch and home-indicator areas, in pixels (env() can only be read via an element). */
+function safeArea() {
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:fixed;visibility:hidden;pointer-events:none;" +
+    "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+  document.body.append(probe);
+  const style = getComputedStyle(probe);
+  const area = {
+    top: parseFloat(style.paddingTop) || 0,
+    right: parseFloat(style.paddingRight) || 0,
+    bottom: parseFloat(style.paddingBottom) || 0,
+    left: parseFloat(style.paddingLeft) || 0,
+  };
+  probe.remove();
+  return area;
 }
 
 function retirePreview() {
@@ -698,7 +722,10 @@ function update() {
     lastScale = bar.label;
   }
   const atMax = targetZoom() >= viewport.getMaxZoom() * 0.98;
-  root.classList.toggle("is-zoomed", zoomedInNow());
+  const zoomedNow = zoomedInNow();
+  root.classList.toggle("is-zoomed", zoomedNow);
+  // Any zoom, by wheel, pinch or double tap, means the hint has done its job.
+  if (zoomedNow) dismissHint();
   root.classList.toggle("is-at-max", atMax);
   updateMap();
   updateZoneCursor();
