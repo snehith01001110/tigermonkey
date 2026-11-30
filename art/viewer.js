@@ -32,16 +32,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const viewer = OpenSeadragon({
   element: stage,
-  tileSources: {
-    Image: {
-      xmlns: "http://schemas.microsoft.com/deepzoom/2008",
-      Url: `${tileBase()}/${work.tileVersion}/${work.slug}_files/`,
-      Format: format,
-      Overlap: String(overlap),
-      TileSize: String(tileSize),
-      Size: { Width: String(width), Height: String(height) },
-    },
-  },
+  tileSources: createTileSource(),
   crossOriginPolicy: "Anonymous",
   showNavigationControl: false,
   viewportMargins: insets(),
@@ -53,12 +44,57 @@ const viewer = OpenSeadragon({
   animationTime: reduceMotion ? 0.05 : 0.65,
   springStiffness: 6.5,
   blendTime: reduceMotion ? 0 : 0.25,
-  maxImageCacheCount: finePointer ? 160 : 48,
+  // Each cached tile is a 4 MB texture; a screen needs about 20, so keep video memory modest.
+  maxImageCacheCount: finePointer ? 96 : 40,
   tileRetryMax: 2,
   // The mouse is handled below; OpenSeadragon keeps touch and pen.
   gestureSettingsMouse: { scrollToZoom: false, clickToZoom: false, dblClickToZoom: false, dragToPan: false, flickEnabled: false },
   gestureSettingsTouch: { pinchRotate: false, flickEnabled: true },
 });
+
+/**
+ * The Deep Zoom pyramid, with tiles decoded off the main thread before they
+ * reach the renderer. By default a new tile is decoded synchronously the first
+ * time it is drawn, and a 1024 px JPEG can take long enough to drop frames
+ * mid-pan; image.decode() does that work in the background instead.
+ */
+function createTileSource() {
+  const source = new OpenSeadragon.DziTileSource({
+    width,
+    height,
+    tileSize,
+    tileOverlap: overlap,
+    tilesUrl: `${tileBase()}/${work.tileVersion}/${work.slug}_files/`,
+    fileFormat: format,
+  });
+  source.downloadTileStart = (job) => {
+    const image = new Image();
+    image.decoding = "async";
+    if (typeof job.crossOriginPolicy === "string") image.crossOrigin = job.crossOriginPolicy;
+    job.userData.image = image;
+    image.src = job.src;
+    image.decode().then(
+      () => {
+        if (!job.userData.aborted) job.finish(image, null, "image");
+      },
+      () => {
+        if (!job.userData.aborted) job.fail("Tile could not be loaded.", null);
+      },
+    );
+  };
+  source.downloadTileAbort = (job) => {
+    job.userData.aborted = true;
+    if (job.userData.image) job.userData.image.src = "";
+  };
+  return source;
+}
+
+// ?debug exposes the viewer, and the motion loop's cost per frame, for measuring.
+const debug = new URLSearchParams(location.search).has("debug");
+if (debug) {
+  window.artViewer = viewer;
+  window.artMotionCost = [];
+}
 
 // Rotate and flip are OpenSeadragon defaults that don't belong in a gallery.
 viewer.addHandler("canvas-key", (event) => {
@@ -167,6 +203,8 @@ const SHOW_DIRECTION = 0.18;
 const TOP_SPEED = 1300;
 /** How quickly the glide gathers or loses speed (seconds to reach about two thirds). */
 const EASE_TIME = 0.22;
+/** How quickly the view eases back when it overhangs the painting's edge (seconds). */
+const EDGE_EASE = 0.16;
 
 const motion = {
   frame: 0, last: 0, lz: 0, vlz: 0, tlz: 0, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, anchor: null,
@@ -174,6 +212,10 @@ const motion = {
 };
 
 let pointer = null; // last mouse position inside the stage, in CSS pixels
+// After a zoom, gliding waits until the cursor deliberately moves away from
+// where the zoom happened, so zooming near an edge stays a clean zoom.
+let glideHold = null;
+const GLIDE_RELEASE_PX = 28;
 
 function targetZoom() {
   return motion.frame ? Math.exp(motion.tlz) : viewer.viewport.getZoom();
@@ -225,6 +267,27 @@ function clampCentre(x, y, z) {
   };
 }
 
+/**
+ * Where the view should rest relative to the painting's edges, on each axis:
+ * where the painting is larger than the screen, no wall may show beside it;
+ * where it is smaller, it should sit fully on screen, a rule that is relaxed
+ * while zooming (fillOnly) so the point under the cursor never moves.
+ * The motion loop eases toward this softly, so changes in rule never jump.
+ */
+function holdOnPainting(x, y, g, fillOnly = false) {
+  const image = viewer.world.getItemAt(0).getBounds();
+  const axis = (value, start, length, before, after) => {
+    const a = start + before;
+    const b = start + length - after;
+    if (a > b && fillOnly) return value; // smaller than the screen: free while zooming
+    return Math.min(Math.max(a, b), Math.max(Math.min(a, b), value));
+  };
+  return {
+    x: axis(x, image.x, image.width, g.left, g.right),
+    y: axis(y, image.y, image.height, g.top, g.bottom),
+  };
+}
+
 /** The centre that shows fraction (u, v) of the painting at the same fraction of the screen. */
 function targetFor(u, v) {
   const z = targetZoom();
@@ -269,6 +332,16 @@ function panTarget({ x, y }) {
 }
 
 function stepMotion(now) {
+  if (debug) {
+    const started = performance.now();
+    stepMotionFrame(now);
+    window.artMotionCost.push(performance.now() - started);
+    return;
+  }
+  stepMotionFrame(now);
+}
+
+function stepMotionFrame(now) {
   const viewport = viewer.viewport;
   const dt = Math.min(0.034, (now - motion.last) / 1000);
   motion.last = now;
@@ -297,28 +370,31 @@ function stepMotion(now) {
     motion.dy = 0;
   }
   const drifting = motion.dx !== 0 || motion.dy !== 0;
+  const g = geometry(zoom); // once per frame
   if (drifting) {
-    const g = geometry(zoom);
     if (motion.anchor) {
-      motion.anchor.ox -= motion.dx * dt;
-      motion.anchor.oy -= motion.dy * dt;
+      motion.anchor.sx -= motion.dx * dt;
+      motion.anchor.ex -= motion.dx * dt;
+      motion.anchor.sy -= motion.dy * dt;
+      motion.anchor.ey -= motion.dy * dt;
     } else {
-      const end = clampCentre(motion.tx + motion.dx * dt * g.unit, motion.ty + motion.dy * dt * g.unit, zoom);
-      // Stop pushing against the painting's edge.
-      if (end.x === motion.tx) motion.dx = 0;
-      if (end.y === motion.ty) motion.dy = 0;
-      motion.tx = end.x;
-      motion.ty = end.y;
-      motion.x = end.x;
-      motion.y = end.y;
+      motion.tx += motion.dx * dt * g.unit;
+      motion.ty += motion.dy * dt * g.unit;
+      motion.x = motion.tx;
+      motion.y = motion.ty;
       motion.vx = 0;
       motion.vy = 0;
     }
   }
   if (motion.anchor) {
-    const unit = geometry(zoom).unit;
-    motion.x = motion.anchor.x - motion.anchor.ox * unit;
-    motion.y = motion.anchor.y - motion.anchor.oy * unit;
+    // The cursor's offset from the centre blends from where the zoom began to
+    // where it must end (kept on the painting) as the zoom progresses, so the
+    // first frame starts exactly where the view is.
+    const a = motion.anchor;
+    const span = a.lz1 - a.lz0;
+    const f = Math.abs(span) < 1e-9 ? 1 : Math.min(1, Math.max(0, (motion.lz - a.lz0) / span));
+    motion.x = a.x - (a.sx + (a.ex - a.sx) * f) * g.unit;
+    motion.y = a.y - (a.sy + (a.ey - a.sy) * f) * g.unit;
     motion.vx = 0;
     motion.vy = 0;
     if (zoomSettled) {
@@ -331,15 +407,40 @@ function stepMotion(now) {
     [motion.y, motion.vy] = spring(motion.y, motion.vy, motion.ty, omega);
   }
 
+  // Soft edges: each frame, ease part of the way back onto the painting
+  // rather than snapping. A zoom keeps the point under the cursor exactly in
+  // place, the painting may overhang for a moment, then it settles.
+  const held = holdOnPainting(motion.x, motion.y, g, Boolean(motion.anchor));
+  const pull = 1 - Math.exp(-dt / (reduceMotion ? 0.01 : EDGE_EASE));
+  const cx = (held.x - motion.x) * pull;
+  const cy = (held.y - motion.y) * pull;
+  if (cx !== 0 || cy !== 0) {
+    if (motion.anchor) {
+      const a = motion.anchor;
+      a.sx -= cx / g.unit;
+      a.ex -= cx / g.unit;
+      a.sy -= cy / g.unit;
+      a.ey -= cy / g.unit;
+    }
+    motion.x += cx;
+    motion.y += cy;
+    motion.tx += cx;
+    motion.ty += cy;
+    // A glide pushing into an edge stops there.
+    if (cx * motion.dx < 0) motion.dx = 0;
+    if (cy * motion.dy < 0) motion.dy = 0;
+  }
+  const onPainting = Math.hypot(held.x - motion.x, held.y - motion.y) < g.unit * 0.1;
+
   viewport.zoomTo(zoom, null, true);
   viewport.panTo(new OpenSeadragon.Point(motion.x, motion.y), true);
 
   // Stop once what is left is under a tenth of a screen pixel.
-  const pixel = geometry(zoom).unit;
+  const pixel = g.unit;
   const panSettled =
     Math.hypot(motion.tx - motion.x, motion.ty - motion.y) < pixel * 0.1 &&
     Math.hypot(motion.vx, motion.vy) * 0.016 < pixel * 0.1;
-  if (zoomSettled && panSettled && !motion.anchor && !drifting && !wantsDrift()) {
+  if (zoomSettled && panSettled && onPainting && !motion.anchor && !drifting && !wantsDrift()) {
     viewport.zoomTo(Math.exp(motion.tlz), null, true);
     viewport.panTo(new OpenSeadragon.Point(motion.tx, motion.ty), true);
     motion.frame = 0;
@@ -367,12 +468,25 @@ function zoomAt(factor, at) {
   motion.tlz = Math.log(zoom);
   const g = geometry(zoom);
   if (at) {
+    glideHold = { x: at.x, y: at.y };
     const point = viewport.pointFromPixel(new OpenSeadragon.Point(at.x, at.y), true);
+    const now = geometry(Math.exp(motion.lz));
     const ox = at.x - g.centrePx.x;
     const oy = at.y - g.centrePx.y;
-    // Where the view ends up, kept inside the painting; near an edge the point slides a little.
-    const end = clampCentre(point.x - ox * g.unit, point.y - oy * g.unit, zoom);
-    motion.anchor = { x: point.x, y: point.y, ox: (point.x - end.x) / g.unit, oy: (point.y - end.y) / g.unit };
+    // The point under the cursor stays exactly put; the painting's edges dock
+    // against the screen's edges frame by frame (holdOnPainting) only once
+    // they reach them. Zooming all the way out blends to the centred view.
+    const end = zoom === home ? viewport.getHomeBounds().getCenter() : { x: point.x - ox * g.unit, y: point.y - oy * g.unit };
+    motion.anchor = {
+      x: point.x,
+      y: point.y,
+      sx: (point.x - motion.x) / now.unit, // offsets (screen px) now…
+      sy: (point.y - motion.y) / now.unit,
+      ex: (point.x - end.x) / g.unit, // …and at the end
+      ey: (point.y - end.y) / g.unit,
+      lz0: motion.lz,
+      lz1: Math.log(zoom),
+    };
   } else {
     motion.anchor = null;
     const end = clampCentre(motion.tx, motion.ty, zoom);
@@ -391,13 +505,13 @@ function zoneOffset() {
 /** Glide velocity the cursor asks for, in screen px/s; zero in the still zone. */
 function zoneVelocity(depth) {
   const offset = zoneOffset();
-  if (!offset || !followCursor || !zoomedIn() || mapDragging) return { x: 0, y: 0 };
+  if (!offset || glideHold || !followCursor || !zoomedIn() || mapDragging) return { x: 0, y: 0 };
   const r = Math.hypot(offset.x, offset.y);
   if (r <= STILL) return { x: 0, y: 0 };
   const t = Math.min(1, (r - STILL) / (FULL - STILL));
   const eased = t ** CURVE;
   // Deeper in there is more painting to cross, so the top speed rises gently.
-  const speed = TOP_SPEED * (1 + 0.22 * depth) * eased;
+  const speed = TOP_SPEED * (1 + 0.14 * depth) * eased;
   const size = viewer.viewport.getContainerSize();
   // Direction in screen space (the offset is per-axis normalised, so undo that).
   const dirX = offset.x * size.x;
@@ -408,7 +522,7 @@ function zoneVelocity(depth) {
 
 function wantsDrift() {
   const offset = zoneOffset();
-  return Boolean(offset && followCursor && zoomedIn() && Math.hypot(offset.x, offset.y) > STILL);
+  return Boolean(offset && !glideHold && followCursor && zoomedIn() && Math.hypot(offset.x, offset.y) > STILL);
 }
 
 /** Show which way the view will glide, as a chevron inside the ring cursor. */
@@ -416,7 +530,7 @@ const DIRECTIONS = ["e", "se", "s", "sw", "w", "nw", "n", "ne"];
 function updateZoneCursor() {
   const offset = zoneOffset();
   let direction = "";
-  if (offset && followCursor && zoomedIn() && Math.hypot(offset.x, offset.y) > SHOW_DIRECTION) {
+  if (offset && !glideHold && followCursor && zoomedIn() && Math.hypot(offset.x, offset.y) > SHOW_DIRECTION) {
     const size = viewer.viewport.getContainerSize();
     const angle = Math.atan2(offset.y * size.y, offset.x * size.x);
     direction = DIRECTIONS[(Math.round(angle / (Math.PI / 4)) + 8) % 8];
@@ -432,6 +546,7 @@ function stagePoint(event) {
 stage.addEventListener("pointermove", (event) => {
   if (event.pointerType !== "mouse") return;
   pointer = stagePoint(event);
+  if (glideHold && Math.hypot(pointer.x - glideHold.x, pointer.y - glideHold.y) > GLIDE_RELEASE_PX) glideHold = null;
   showCursor();
   updateZoneCursor();
   if (wantsDrift()) startMotion();
