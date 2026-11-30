@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#11100f">
-  <meta name="art-tiles" content="">
+  <meta name="art-tiles" content="https://art-tiles.snehithn5.workers.dev">
   <title>The Tower of Babel, Pieter Bruegel the Elder</title>
   <meta name="description" content="The Tower of Babel by Pieter Bruegel the Elder, 1563, in 659 million pixels.">
   <link rel="canonical" href="https://tigermonkey.com/art/the-tower-of-babel/">
@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://tigermonkey.com/art/img/the-tower-of-babel-1600.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  
+  <link rel="preconnect" href="https://art-tiles.snehithn5.workers.dev" crossorigin>
   <link rel="preload" href="../fonts/eb-garamond-roman.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/eb-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../art.css">
@@ -52,7 +52,10 @@
     <span class="map-frame"></span>
   </div>
 
-  <p class="hint" hidden></p>
+  <p class="hint" hidden>
+    <svg class="hint-ring" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10.5"/><path d="M16 16h0"/></svg>
+    <span class="hint-text"></span>
+  </p>
 
   <footer class="bar bar-bottom">
     <details class="label">
@@ -75,12 +78,6 @@
         <span class="scale-text"></span>
         <span class="scale-bar"></span>
       </div>
-      <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-      </button>
-      <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      </button>
       <button id="fit" class="icon-button" type="button" aria-label="Show whole painting" title="Show whole painting">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="0.5"/></svg>
       </button>

@@ -227,14 +227,10 @@ a.wordmark:hover {
   outline: none;
 }
 
-/* The cursor says what a click will do. */
+/* A hairline ring, like the icons. The dark halo keeps it visible over
+   pale skies and dark varnish alike. */
 .stage {
-  cursor: zoom-in;
-}
-
-.is-at-max .stage,
-.is-shift .stage {
-  cursor: zoom-out;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cpath d='M16 16h0'/%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cpath d='M16 16h0' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, zoom-in;
 }
 
 /* Preview panel: the whole painting, with a frame around what is on screen.
@@ -246,7 +242,7 @@ a.wordmark:hover {
   z-index: 3;
   width: min(180px, calc(120px * var(--ratio)));
   aspect-ratio: var(--ratio);
-  cursor: crosshair;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='6'/%3E%3Cpath d='M16 16h0'/%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='6'/%3E%3Cpath d='M16 16h0' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair;
   touch-action: none;
   overflow: hidden;
   opacity: 0;
@@ -292,25 +288,53 @@ a.wordmark:hover {
 .hint {
   position: fixed;
   left: 50%;
-  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 74px);
+  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 76px);
   z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   translate: -50% 0;
   margin: 0;
-  padding: 7px 16px 8px;
-  border-radius: 999px;
-  background: rgba(17, 16, 15, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  font-size: 15px;
+  font-size: 16px;
+  font-style: italic;
   color: var(--ink);
   white-space: nowrap;
+  text-shadow: 0 1px 12px rgba(17, 16, 15, 0.9), 0 0 2px rgba(17, 16, 15, 0.6);
   pointer-events: none;
-  animation: hint-in 0.6s var(--ease) 0.8s both;
+  animation: hint-in 0.8s var(--ease) 0.8s both;
   transition: opacity 0.6s var(--ease);
+}
+
+.hint[hidden] {
+  display: none;
+}
+
+/* The same ring as the cursor, breathing slowly. */
+.hint-ring {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  overflow: visible;
+  filter: drop-shadow(0 0 1.5px rgba(17, 16, 15, 0.7));
+  animation: hint-breathe 2.4s ease-in-out 1.4s infinite;
+}
+
+.hint-ring path {
+  stroke-width: 2;
 }
 
 .hint.is-done {
   opacity: 0;
+}
+
+@keyframes hint-breathe {
+  50% {
+    scale: 1.18;
+  }
 }
 
 @keyframes hint-in {
