@@ -100,3 +100,23 @@ npm run deploy:api
 ```
 
 The deployed Worker URL is set in the `multiplayer-api` meta tag in `index.html`. The Worker accepts the production domain and the local development origins configured in `wrangler.jsonc`.
+
+## Art
+
+`/art/` is a self-contained deep-zoom gallery: plain HTML generated from `art/works.json`, OpenSeadragon
+(vendored in `art/vendor/`), and one stylesheet. It uses only relative URLs so the folder can move to its own domain.
+
+The zoom tiles (about 1.2 GB) are too large for GitHub Pages, so they are served by a separate assets-only
+Cloudflare Worker, `art-tiles`. Its address is `tileOrigin` in `art/works.json`; on localhost the viewer reads
+tiles from `art-tiles/public/` instead. Tiles and downloaded originals are gitignored.
+
+To add a work, add an entry (with Wikimedia Commons source URL and SHA-1) to `art/works.json`, then:
+
+```bash
+npm run art:tiles -- <slug>     # download, tile, and make gallery previews
+npm run art:pages               # regenerate the gallery and viewer pages
+npm run art:deploy-tiles        # upload new tiles (only changed files are sent)
+npm run smoke:art               # check tiles, CORS, and cache headers on the live host
+```
+
+Tiles are cached for a year, so a re-tiled work should go out under a new `tileVersion`.

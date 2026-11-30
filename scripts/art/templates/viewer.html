@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#11100f">
+  <meta name="art-tiles" content="{{tileOrigin}}">
+  <title>{{title}}, {{artist}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{pageUrl}}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{title}}, {{artist}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:url" content="{{pageUrl}}">
+  <meta property="og:image" content="{{ogImage}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  {{preconnect}}
+  <link rel="preload" href="../fonts/eb-garamond-roman.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/eb-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../art.css">
+  <script src="../vendor/openseadragon.min.js" defer></script>
+  <script type="module" src="../viewer.js"></script>
+</head>
+<body class="viewer">
+  <main id="stage" class="stage" aria-label="{{title}} by {{artist}}. Drag to move around, scroll or pinch to zoom."></main>
+
+  <div class="preview" style="--ratio: {{ratio}}">
+    <img src="../img/{{slug}}-1600.jpg"
+         srcset="../img/{{slug}}-800.jpg 800w, ../img/{{slug}}-1600.jpg 1600w, ../img/{{slug}}-2400.jpg 2400w"
+         sizes="100vw" width="{{previewWidth}}" height="{{previewHeight}}"
+         alt="{{title}} by {{artist}}" fetchpriority="high" decoding="sync"
+         style="view-transition-name: work-{{slug}}">
+  </div>
+
+  <header class="bar bar-top">
+    <a class="wordmark" href="../">Art</a>
+    <nav class="pager" aria-label="Paintings">
+      <a class="icon-button" href="../{{prevSlug}}/" rel="prev" aria-label="Previous: {{prevTitle}}" title="{{prevTitle}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <span class="count"><span class="visually-hidden">Painting </span>{{position}}<span aria-hidden="true"> / </span><span class="visually-hidden"> of </span>{{total}}</span>
+      <a class="icon-button" href="../{{nextSlug}}/" rel="next" aria-label="Next: {{nextTitle}}" title="{{nextTitle}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </nav>
+  </header>
+
+  <footer class="bar bar-bottom">
+    <details class="label">
+      <summary>
+        <cite>{{title}}</cite>
+        <span class="attribution">{{artist}}, {{year}}<span class="more">More</span></span>
+      </summary>
+      <dl>
+        <dt>Medium</dt><dd>{{medium}}</dd>
+        <dt>Size</dt><dd>{{size}}</dd>
+        <dt>Collection</dt><dd>{{collection}}</dd>
+        <dt>Number</dt><dd>{{accession}}</dd>
+        <dt>Image</dt><dd><a href="{{sourcePage}}" rel="noopener">{{credit}}</a></dd>
+        <dt>Scan</dt><dd>{{pixels}}</dd>
+      </dl>
+    </details>
+
+    <div class="tools">
+      <div class="scale" aria-hidden="true">
+        <span class="scale-text"></span>
+        <span class="scale-bar"></span>
+      </div>
+      <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+      </button>
+      <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button id="fit" class="icon-button" type="button" aria-label="Show whole painting" title="Show whole painting">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="0.5"/></svg>
+      </button>
+      <button id="fullscreen" class="icon-button" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <p id="status" class="status" role="status" hidden></p>
+
+  <script type="application/json" id="work-data">{{workJson}}</script>
+</body>
+</html>

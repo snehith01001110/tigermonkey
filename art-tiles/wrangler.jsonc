@@ -1,0 +1,14 @@
+// Assets-only Worker that serves the art viewer's zoom tiles.
+// Deploy with: npm run art:deploy-tiles
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "art-tiles",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}

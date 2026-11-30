@@ -1,0 +1,128 @@
+{
+  "siteUrl": "https://tigermonkey.com/art/",
+  "tileOrigin": "",
+  "tileVersion": "v1",
+  "works": [
+    {
+      "slug": "the-night-watch",
+      "title": "The Night Watch",
+      "artist": "Rembrandt van Rijn",
+      "year": "1642",
+      "medium": "Oil on canvas",
+      "heightCm": 379.5,
+      "widthCm": 453.5,
+      "collection": "Rijksmuseum, Amsterdam",
+      "accession": "SK-C-5",
+      "credit": "Rijksmuseum, Operation Night Watch, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:The_Night_Watch_-_HD.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/5a/The_Night_Watch_-_HD.jpg",
+        "sha1": "bc8051e8b939e096de3b75332c88f7ff8ca2caeb"
+      },
+      "quality": 80,
+      "tiles": {
+        "width": 57813,
+        "height": 48438,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-starry-night",
+      "title": "The Starry Night",
+      "artist": "Vincent van Gogh",
+      "year": "1889",
+      "medium": "Oil on canvas",
+      "heightCm": 73.7,
+      "widthCm": 92.1,
+      "collection": "The Museum of Modern Art, New York",
+      "accession": "472.1941",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+        "sha1": "b3e5f8291b4137ff50ba876c84a1f7248186104a"
+      },
+      "tiles": {
+        "width": 44567,
+        "height": 35291,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-ambassadors",
+      "title": "The Ambassadors",
+      "artist": "Hans Holbein the Younger",
+      "year": "1533",
+      "medium": "Oil on oak",
+      "heightCm": 207,
+      "widthCm": 209.5,
+      "collection": "The National Gallery, London",
+      "accession": "NG1314",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Hans_Holbein_the_Younger_-_The_Ambassadors_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Hans_Holbein_the_Younger_-_The_Ambassadors_-_Google_Art_Project.jpg",
+        "sha1": "c463f18bf032dc41837d789f16462ed36abad570"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 29560,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "las-meninas",
+      "title": "Las Meninas",
+      "artist": "Diego Velázquez",
+      "year": "1656",
+      "medium": "Oil on canvas",
+      "heightCm": 318,
+      "widthCm": 276,
+      "collection": "Museo Nacional del Prado, Madrid",
+      "accession": "P001174",
+      "credit": "Museo del Prado in Google Earth, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Las_Meninas,_by_Diego_Vel%C3%A1zquez,_from_Prado_in_Google_Earth.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/3/31/Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg",
+        "sha1": "5ae2431dd56805c8f637819a63c7a36cda0c30bf"
+      },
+      "tiles": {
+        "width": 26065,
+        "height": 30000,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-tower-of-babel",
+      "title": "The Tower of Babel",
+      "artist": "Pieter Bruegel the Elder",
+      "year": "1563",
+      "medium": "Oil on oak",
+      "heightCm": 114.4,
+      "widthCm": 155.5,
+      "collection": "Kunsthistorisches Museum, Vienna",
+      "accession": "GG 1026",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_(Vienna)_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_%28Vienna%29_-_Google_Art_Project.jpg",
+        "sha1": "65cf940838b0864a7138452169e3bba6d51638b7"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 21952,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    }
+  ]
+}
