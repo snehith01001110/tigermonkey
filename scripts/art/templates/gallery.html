@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#11100f">
+  <title>Art</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{siteUrl}}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Art">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:url" content="{{siteUrl}}">
+  <meta property="og:image" content="{{ogImage}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/eb-garamond-roman.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/eb-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="art.css">
+</head>
+<body class="gallery">
+  <header class="gallery-head">
+    <h1 class="wordmark">Art</h1>
+    <p>{{intro}}</p>
+  </header>
+
+  <main>
+    <ol class="works">
+{{works}}
+    </ol>
+  </main>
+
+  <footer class="gallery-foot">
+    <p>{{footer}}</p>
+  </footer>
+</body>
+</html>

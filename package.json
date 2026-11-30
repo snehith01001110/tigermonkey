@@ -10,10 +10,15 @@
     "smoke:yaniv": "node scripts/smoke-yaniv.mjs",
     "smoke:scopa": "node scripts/smoke-scopa.mjs",
     "check:api": "wrangler deploy --dry-run",
-    "deploy:api": "wrangler deploy"
+    "deploy:api": "wrangler deploy",
+    "art:tiles": "node scripts/art/build-tiles.mjs",
+    "art:pages": "node scripts/art/build-pages.mjs",
+    "art:deploy-tiles": "wrangler deploy -c art-tiles/wrangler.jsonc",
+    "smoke:art": "node scripts/smoke-art-tiles.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.2",
+    "sharp": "^0.35.6",
     "wrangler": "^4.131.1"
   }
 }

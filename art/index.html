@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#11100f">
+  <title>Art</title>
+  <meta name="description" content="Five paintings, close enough to see the brushstrokes.">
+  <link rel="canonical" href="https://tigermonkey.com/art/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Art">
+  <meta property="og:description" content="Five paintings, close enough to see the brushstrokes.">
+  <meta property="og:url" content="https://tigermonkey.com/art/">
+  <meta property="og:image" content="https://tigermonkey.com/art/img/the-night-watch-1600.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/eb-garamond-roman.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/eb-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="art.css">
+</head>
+<body class="gallery">
+  <header class="gallery-head">
+    <h1 class="wordmark">Art</h1>
+    <p>Five paintings, close enough to see the brushstrokes.</p>
+  </header>
+
+  <main>
+    <ol class="works">
+      <li class="work" id="the-night-watch">
+        <a href="the-night-watch/">
+          <figure>
+            <img src="img/the-night-watch-1600.jpg"
+                 srcset="img/the-night-watch-800.jpg 800w, img/the-night-watch-1600.jpg 1600w, img/the-night-watch-2400.jpg 2400w"
+                 sizes="(max-width: 640px) calc(100vw - 32px), min(1200px, 90vw)"
+                 width="2400" height="2011"
+                 alt="The Night Watch by Rembrandt van Rijn"
+                 fetchpriority="high" decoding="async"
+                 style="--ratio: 1.1935; view-transition-name: work-the-night-watch">
+            <figcaption>
+              <cite>The Night Watch</cite>
+              <span class="attribution">Rembrandt van Rijn, 1642</span>
+            </figcaption>
+          </figure>
+        </a>
+      </li>
+      <li class="work" id="the-starry-night">
+        <a href="the-starry-night/">
+          <figure>
+            <img src="img/the-starry-night-1600.jpg"
+                 srcset="img/the-starry-night-800.jpg 800w, img/the-starry-night-1600.jpg 1600w, img/the-starry-night-2400.jpg 2400w"
+                 sizes="(max-width: 640px) calc(100vw - 32px), min(1200px, 90vw)"
+                 width="2400" height="1901"
+                 alt="The Starry Night by Vincent van Gogh"
+                 loading="lazy" decoding="async"
+                 style="--ratio: 1.2628; view-transition-name: work-the-starry-night">
+            <figcaption>
+              <cite>The Starry Night</cite>
+              <span class="attribution">Vincent van Gogh, 1889</span>
+            </figcaption>
+          </figure>
+        </a>
+      </li>
+      <li class="work" id="the-ambassadors">
+        <a href="the-ambassadors/">
+          <figure>
+            <img src="img/the-ambassadors-1600.jpg"
+                 srcset="img/the-ambassadors-800.jpg 800w, img/the-ambassadors-1600.jpg 1600w, img/the-ambassadors-2400.jpg 2400w"
+                 sizes="(max-width: 640px) calc(100vw - 32px), min(1200px, 90vw)"
+                 width="2400" height="2365"
+                 alt="The Ambassadors by Hans Holbein the Younger"
+                 loading="lazy" decoding="async"
+                 style="--ratio: 1.0149; view-transition-name: work-the-ambassadors">
+            <figcaption>
+              <cite>The Ambassadors</cite>
+              <span class="attribution">Hans Holbein the Younger, 1533</span>
+            </figcaption>
+          </figure>
+        </a>
+      </li>
+      <li class="work" id="las-meninas">
+        <a href="las-meninas/">
+          <figure>
+            <img src="img/las-meninas-1600.jpg"
+                 srcset="img/las-meninas-800.jpg 800w, img/las-meninas-1600.jpg 1600w, img/las-meninas-2400.jpg 2400w"
+                 sizes="(max-width: 640px) calc(100vw - 32px), min(1200px, 90vw)"
+                 width="2400" height="2762"
+                 alt="Las Meninas by Diego Velázquez"
+                 loading="lazy" decoding="async"
+                 style="--ratio: 0.8688; view-transition-name: work-las-meninas">
+            <figcaption>
+              <cite>Las Meninas</cite>
+              <span class="attribution">Diego Velázquez, 1656</span>
+            </figcaption>
+          </figure>
+        </a>
+      </li>
+      <li class="work" id="the-tower-of-babel">
+        <a href="the-tower-of-babel/">
+          <figure>
+            <img src="img/the-tower-of-babel-1600.jpg"
+                 srcset="img/the-tower-of-babel-800.jpg 800w, img/the-tower-of-babel-1600.jpg 1600w, img/the-tower-of-babel-2400.jpg 2400w"
+                 sizes="(max-width: 640px) calc(100vw - 32px), min(1200px, 90vw)"
+                 width="2400" height="1756"
+                 alt="The Tower of Babel by Pieter Bruegel the Elder"
+                 loading="lazy" decoding="async"
+                 style="--ratio: 1.3666; view-transition-name: work-the-tower-of-babel">
+            <figcaption>
+              <cite>The Tower of Babel</cite>
+              <span class="attribution">Pieter Bruegel the Elder, 1563</span>
+            </figcaption>
+          </figure>
+        </a>
+      </li>
+    </ol>
+  </main>
+
+  <footer class="gallery-foot">
+    <p>Every painting here is in the public domain. The images come from the museums that hold them, by way of Wikimedia Commons.</p>
+  </footer>
+</body>
+</html>
