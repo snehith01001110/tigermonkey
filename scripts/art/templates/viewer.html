@@ -36,15 +36,6 @@
 
   <header class="bar bar-top">
     <a class="wordmark" href="../">Art</a>
-    <nav class="pager" aria-label="Paintings">
-      <a class="icon-button" href="../{{prevSlug}}/" rel="prev" aria-label="Previous: {{prevTitle}}" title="{{prevTitle}}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-      </a>
-      <span class="count"><span class="visually-hidden">Painting </span>{{position}}<span aria-hidden="true"> / </span><span class="visually-hidden"> of </span>{{total}}</span>
-      <a class="icon-button" href="../{{nextSlug}}/" rel="next" aria-label="Next: {{nextTitle}}" title="{{nextTitle}}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-      </a>
-    </nav>
   </header>
 
   <div class="map" style="--ratio: {{ratio}}" aria-hidden="true">
@@ -78,12 +69,6 @@
         <span class="scale-text"></span>
         <span class="scale-bar"></span>
       </div>
-      <button id="fit" class="icon-button" type="button" aria-label="Show whole painting" title="Show whole painting">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="0.5"/></svg>
-      </button>
-      <button id="fullscreen" class="icon-button" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-      </button>
     </div>
   </footer>
 

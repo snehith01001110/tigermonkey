@@ -233,6 +233,45 @@ a.wordmark:hover {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cpath d='M16 16h0'/%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cpath d='M16 16h0' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, zoom-in;
 }
 
+/* In a glide zone the ring shows which way the painting will travel. */
+:root[data-glide="e"] .stage {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%280 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%280 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, all-scroll;
+}
+
+:root[data-glide="se"] .stage {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%2845 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%2845 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, all-scroll;
+}
+
+:root[data-glide="s"] .stage {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%2890 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%2890 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, all-scroll;
+}
+
+:root[data-glide="sw"] .stage {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28135 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28135 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, all-scroll;
+}
+
+:root[data-glide="w"] .stage {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28180 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28180 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, all-scroll;
+}
+
+:root[data-glide="nw"] .stage {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28225 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28225 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, all-scroll;
+}
+
+:root[data-glide="n"] .stage {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28270 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28270 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, all-scroll;
+}
+
+:root[data-glide="ne"] .stage {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='%2311100f' stroke-opacity='.35' stroke-width='2.5'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28315 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3Cg stroke='%23ece7dc' stroke-width='1.25'%3E%3Ccircle cx='16' cy='16' r='10.5'/%3E%3Cg transform='rotate%28315 16 16%29'%3E%3Cpath d='M14.6 12.4 18.2 16l-3.6 3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 16 16, all-scroll;
+}
+
+/* A resting mouse hides the cursor; any movement brings it back. */
+:root.is-cursor-hidden .stage,
+:root.is-cursor-hidden .stage * {
+  cursor: none !important;
+}
+
 /* Preview panel: the whole painting, with a frame around what is on screen.
    Hovering over it moves the view; it appears only once zoomed in. */
 .map {
@@ -410,22 +449,6 @@ a.wordmark:hover {
   pointer-events: none;
 }
 
-.pager {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-.pager .count {
-  min-width: 3.2em;
-  text-align: center;
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: 14px;
-  letter-spacing: 0.04em;
-}
-
 /* Wall label */
 
 .label {
@@ -502,7 +525,7 @@ a.wordmark:hover {
   text-decoration-color: currentColor;
 }
 
-/* Tools: scale, zoom, fullscreen */
+/* Scale */
 
 .tools {
   display: flex;
@@ -521,7 +544,6 @@ a.wordmark:hover {
   align-items: flex-end;
   gap: 5px;
   min-width: 104px;
-  margin-right: 14px;
   font-size: 13px;
   color: var(--muted);
   font-variant-numeric: lining-nums tabular-nums;
@@ -533,51 +555,6 @@ a.wordmark:hover {
   border: 1px solid var(--ink);
   border-top: 0;
   opacity: 0.7;
-}
-
-.icon-button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-  opacity: 0.82;
-  transition: opacity 0.25s var(--ease), background-color 0.25s var(--ease);
-}
-
-.icon-button:hover {
-  opacity: 1;
-  background: rgba(236, 231, 220, 0.08);
-}
-
-.icon-button:disabled {
-  opacity: 0.3;
-  cursor: default;
-  background: none;
-}
-
-.icon-button[hidden] {
-  display: none;
-}
-
-.icon-button svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.pager .icon-button svg {
-  width: 18px;
-  height: 18px;
 }
 
 .status {

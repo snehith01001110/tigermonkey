@@ -15,8 +15,6 @@ const preview = document.querySelector(".preview");
 const status = document.getElementById("status");
 const scaleBarEl = document.querySelector(".scale-bar");
 const scaleText = document.querySelector(".scale-text");
-const fitButton = document.getElementById("fit");
-const fullscreenButton = document.getElementById("fullscreen");
 const label = document.querySelector(".label");
 const map = document.querySelector(".map");
 const mapFrame = document.querySelector(".map-frame");
@@ -141,12 +139,21 @@ function showStatus(text) {
 // space so each step feels the same size, and while it changes, the point
 // under the cursor stays under the cursor.
 
-/** Most screen pixels of painting that one pixel of cursor movement can pan. */
-const MAX_GAIN = 1.8;
-/** Share of the screen at each edge that maps to the painting's edge. */
-const EDGE = 0.1;
+// Cursor zones: the middle of the screen is still; toward an edge the view
+// glides that way, faster the closer the cursor is to the edge.
+/** Radius of the still zone, as a share of the half-screen (an ellipse matching the screen). */
+const STILL = 0.34;
+/** Where full speed is reached, as a share of the half-screen. */
+const FULL = 0.94;
+/** Glide speed at the edge, in screen pixels per second, at the whole-painting zoom. */
+const TOP_SPEED = 1100;
+/** How quickly the glide gathers or loses speed (seconds to reach about two thirds). */
+const EASE_TIME = 0.22;
 
-const motion = { frame: 0, last: 0, lz: 0, vlz: 0, tlz: 0, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, anchor: null };
+const motion = {
+  frame: 0, last: 0, lz: 0, vlz: 0, tlz: 0, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, anchor: null,
+  dx: 0, dy: 0, // current glide velocity from the cursor zones, in screen px/s
+};
 
 let pointer = null; // last mouse position inside the stage, in CSS pixels
 
@@ -256,6 +263,34 @@ function stepMotion(now) {
   const omega = reduceMotion ? 60 : 11 / (1 + 0.1 * depth);
 
   const zoomSettled = Math.abs(motion.tlz - motion.lz) < 1e-4 && Math.abs(motion.vlz) < 1e-3;
+
+  // Cursor zones: ease the glide velocity toward what the cursor asks for.
+  const wanted = zoneVelocity(depth);
+  const blend = 1 - Math.exp(-dt / (reduceMotion ? 0.01 : EASE_TIME));
+  motion.dx += (wanted.x - motion.dx) * blend;
+  motion.dy += (wanted.y - motion.dy) * blend;
+  const drifting = Math.hypot(motion.dx, motion.dy) > 12;
+  if (drifting) {
+    const g = geometry(zoom);
+    if (motion.anchor) {
+      motion.anchor.ox -= motion.dx * dt;
+      motion.anchor.oy -= motion.dy * dt;
+    } else {
+      const end = clampCentre(motion.tx + motion.dx * dt * g.unit, motion.ty + motion.dy * dt * g.unit, zoom);
+      // Stop pushing against the painting's edge.
+      if (end.x === motion.tx) motion.dx = 0;
+      if (end.y === motion.ty) motion.dy = 0;
+      motion.tx = end.x;
+      motion.ty = end.y;
+      motion.x = end.x;
+      motion.y = end.y;
+      motion.vx = 0;
+      motion.vy = 0;
+    }
+  } else {
+    motion.dx = 0;
+    motion.dy = 0;
+  }
   if (motion.anchor) {
     const unit = geometry(zoom).unit;
     motion.x = motion.anchor.x - motion.anchor.ox * unit;
@@ -280,7 +315,7 @@ function stepMotion(now) {
   const panSettled =
     Math.hypot(motion.tx - motion.x, motion.ty - motion.y) < pixel * 0.1 &&
     Math.hypot(motion.vx, motion.vy) * 0.016 < pixel * 0.1;
-  if (zoomSettled && panSettled && !motion.anchor) {
+  if (zoomSettled && panSettled && !motion.anchor && !drifting && !wantsDrift()) {
     viewport.zoomTo(Math.exp(motion.tlz), null, true);
     viewport.panTo(new OpenSeadragon.Point(motion.tx, motion.ty), true);
     motion.frame = 0;
@@ -324,27 +359,47 @@ function zoomAt(factor, at) {
   }
 }
 
-/**
- * Move the view with the cursor. Shallow in, a sweep across the screen crosses
- * the whole painting; deeper in, the pan is capped at MAX_GAIN screen pixels
- * per cursor pixel so it never becomes twitchy.
- */
-function nudge(dx, dy) {
-  const z = targetZoom();
-  const g = geometry(z);
-  const image = viewer.world.getItemAt(0).getBounds();
-  const gain = (span, screen) => Math.min(MAX_GAIN, Math.max(0, span / g.unit / (screen * (1 - 2 * EDGE))));
-  const gx = gain(image.width - g.left - g.right, g.size.x);
-  const gy = gain(image.height - g.top - g.bottom, g.size.y);
-  startMotion();
-  if (motion.anchor) {
-    motion.anchor.ox -= dx * gx;
-    motion.anchor.oy -= dy * gy;
-    return;
+/** Where the cursor sits relative to the screen's centre, -1 to 1 on each axis. */
+function zoneOffset() {
+  if (!pointer) return null;
+  const size = viewer.viewport.getContainerSize();
+  return { x: (pointer.x - size.x / 2) / (size.x / 2), y: (pointer.y - size.y / 2) / (size.y / 2) };
+}
+
+/** Glide velocity the cursor asks for, in screen px/s; zero in the still zone. */
+function zoneVelocity(depth) {
+  const offset = zoneOffset();
+  if (!offset || !followCursor || !zoomedIn() || mapDragging) return { x: 0, y: 0 };
+  const r = Math.hypot(offset.x, offset.y);
+  if (r <= STILL) return { x: 0, y: 0 };
+  const t = Math.min(1, (r - STILL) / (FULL - STILL));
+  const eased = t * t * (3 - 2 * t); // smoothstep: no jolt leaving the still zone
+  // Deeper in there is more painting to cross, so the top speed rises gently.
+  const speed = TOP_SPEED * (1 + 0.22 * depth) * eased;
+  const size = viewer.viewport.getContainerSize();
+  // Direction in screen space (the offset is per-axis normalised, so undo that).
+  const dirX = offset.x * size.x;
+  const dirY = offset.y * size.y;
+  const length = Math.hypot(dirX, dirY) || 1;
+  return { x: (dirX / length) * speed, y: (dirY / length) * speed };
+}
+
+function wantsDrift() {
+  const offset = zoneOffset();
+  return Boolean(offset && followCursor && zoomedIn() && Math.hypot(offset.x, offset.y) > STILL);
+}
+
+/** Show which way the view will glide, as a chevron inside the ring cursor. */
+const DIRECTIONS = ["e", "se", "s", "sw", "w", "nw", "n", "ne"];
+function updateZoneCursor() {
+  const offset = zoneOffset();
+  let direction = "";
+  if (offset && followCursor && zoomedIn() && Math.hypot(offset.x, offset.y) > STILL) {
+    const size = viewer.viewport.getContainerSize();
+    const angle = Math.atan2(offset.y * size.y, offset.x * size.x);
+    direction = DIRECTIONS[(Math.round(angle / (Math.PI / 4)) + 8) % 8];
   }
-  const end = clampCentre(motion.tx + dx * gx * g.unit, motion.ty + dy * gy * g.unit, z);
-  motion.tx = end.x;
-  motion.ty = end.y;
+  if (root.dataset.glide !== direction) root.dataset.glide = direction;
 }
 
 function stagePoint(event) {
@@ -354,13 +409,17 @@ function stagePoint(event) {
 
 stage.addEventListener("pointermove", (event) => {
   if (event.pointerType !== "mouse") return;
-  const next = stagePoint(event);
-  if (pointer && followCursor && zoomedIn()) nudge(next.x - pointer.x, next.y - pointer.y);
-  pointer = next;
+  pointer = stagePoint(event);
+  showCursor();
+  updateZoneCursor();
+  if (wantsDrift()) startMotion();
 });
 
 stage.addEventListener("pointerleave", (event) => {
-  if (event.pointerType === "mouse") pointer = null;
+  if (event.pointerType === "mouse") {
+    pointer = null;
+    updateZoneCursor();
+  }
 });
 
 stage.addEventListener(
@@ -372,6 +431,7 @@ stage.addEventListener(
     const speed = event.ctrlKey ? 0.012 : 0.0022;
     const delta = Math.max(-120, Math.min(120, event.deltaY * unit));
     pointer = stagePoint(event);
+    showCursor();
     zoomAt(Math.exp(-delta * speed), pointer);
   },
   { passive: false },
@@ -383,8 +443,7 @@ viewer.addHandler("canvas-click", (event) => {
   const at = { x: event.position.x, y: event.position.y };
   const atMax = targetZoom() >= viewer.viewport.getMaxZoom() * 0.98;
   if (event.originalEvent.shiftKey || event.originalEvent.altKey) zoomAt(1 / 2.2, at);
-  else if (atMax) goHome();
-  else zoomAt(2.2, at);
+  else zoomAt(atMax ? 1 / 2.2 : 2.2, at);
 });
 
 // Touch and pen go to OpenSeadragon; let go of the view when they start.
@@ -501,26 +560,12 @@ function update() {
     lastScale = bar.label;
   }
   const atMax = targetZoom() >= viewport.getMaxZoom() * 0.98;
-  fitButton.disabled = !zoomedIn();
   root.classList.toggle("is-zoomed", zoomedInNow());
   root.classList.toggle("is-at-max", atMax);
   updateMap();
+  updateZoneCursor();
 }
 
-fitButton.addEventListener("click", goHome);
-
-if (document.fullscreenEnabled) {
-  fullscreenButton.hidden = false;
-  fullscreenButton.addEventListener("click", () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else root.requestFullscreen().catch(() => {});
-  });
-  document.addEventListener("fullscreenchange", () => {
-    const on = Boolean(document.fullscreenElement);
-    fullscreenButton.setAttribute("aria-pressed", String(on));
-    fullscreenButton.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
-  });
-}
 
 // Keys work even before the canvas has focus.
 document.addEventListener("keydown", (event) => {
@@ -544,7 +589,6 @@ document.addEventListener("keydown", (event) => {
     "=": () => zoomAt(1.8),
     "-": () => zoomAt(1 / 1.8),
     _: () => zoomAt(1 / 1.8),
-    0: goHome,
     ArrowLeft: () => pan(-step, 0),
     ArrowRight: () => pan(step, 0),
     ArrowUp: () => pan(0, -step),
@@ -567,7 +611,7 @@ try {
   hintShown = localStorage.getItem("art-hint-seen") === "1";
 } catch {}
 if (!hintShown && hint) {
-  hint.querySelector(".hint-text").textContent = finePointer ? "Scroll to zoom, move to explore" : "Pinch to zoom, drag to explore";
+  hint.querySelector(".hint-text").textContent = finePointer ? "Scroll to zoom, move toward an edge to travel" : "Pinch to zoom, drag to explore";
   hint.hidden = false;
   setTimeout(dismissHint, 7000);
 }
@@ -578,6 +622,28 @@ function dismissHint() {
   try {
     localStorage.setItem("art-hint-seen", "1");
   } catch {}
+}
+
+// ------------------------------------------------------- resting cursor
+//
+// The cursor fades away when the mouse rests, and returns the moment it moves.
+// It stays while the painting is gliding, since the cursor is steering.
+
+const CURSOR_REST_MS = 1500;
+let cursorTimer = 0;
+
+function showCursor() {
+  root.classList.remove("is-cursor-hidden");
+  clearTimeout(cursorTimer);
+  cursorTimer = setTimeout(hideCursor, CURSOR_REST_MS);
+}
+
+function hideCursor() {
+  if (Math.hypot(motion.dx, motion.dy) > 12 || wantsDrift() || mapDragging) {
+    cursorTimer = setTimeout(hideCursor, 400);
+    return;
+  }
+  root.classList.add("is-cursor-hidden");
 }
 
 // ------------------------------------------------- chrome that steps aside
