@@ -227,8 +227,97 @@ a.wordmark:hover {
   outline: none;
 }
 
-.is-idle .stage {
-  cursor: none;
+/* The cursor says what a click will do. */
+.stage {
+  cursor: zoom-in;
+}
+
+.is-at-max .stage,
+.is-shift .stage {
+  cursor: zoom-out;
+}
+
+/* Preview panel: the whole painting, with a frame around what is on screen.
+   Hovering over it moves the view; it appears only once zoomed in. */
+.map {
+  position: fixed;
+  right: max(var(--gutter), env(safe-area-inset-right));
+  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 64px);
+  z-index: 3;
+  width: min(180px, calc(120px * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  cursor: crosshair;
+  touch-action: none;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 6px;
+  transition: opacity 0.35s var(--ease), translate 0.35s var(--ease), visibility 0s linear 0.35s;
+  box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.map.is-shown {
+  opacity: 0.92;
+  visibility: visible;
+  translate: 0 0;
+  transition: opacity 0.35s var(--ease), translate 0.35s var(--ease), visibility 0s;
+}
+
+.is-idle .map.is-shown {
+  opacity: 0.55;
+}
+
+.map.is-shown:hover {
+  opacity: 1;
+}
+
+.map img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: brightness(0.62);
+}
+
+/* The panel is dimmed; inside the frame it returns to full brightness. */
+.map-frame {
+  position: absolute;
+  border: 1px solid var(--ink);
+  backdrop-filter: brightness(1.6);
+  -webkit-backdrop-filter: brightness(1.6);
+  pointer-events: none;
+}
+
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(22px, env(safe-area-inset-bottom)) + 74px);
+  z-index: 2;
+  translate: -50% 0;
+  margin: 0;
+  padding: 7px 16px 8px;
+  border-radius: 999px;
+  background: rgba(17, 16, 15, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 15px;
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: hint-in 0.6s var(--ease) 0.8s both;
+  transition: opacity 0.6s var(--ease);
+}
+
+.hint.is-done {
+  opacity: 0;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    translate: -50% 6px;
+  }
 }
 
 /* The preview image sits exactly where the painting will rest, so the first

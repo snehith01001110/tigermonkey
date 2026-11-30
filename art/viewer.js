@@ -1,4 +1,9 @@
 // Deep-zoom viewer: OpenSeadragon with a quiet, custom set of controls.
+//
+// With a mouse, the painting follows the cursor: once zoomed in, the cursor's
+// position on screen maps to the same position on the painting, so moving the
+// mouse is all it takes to look around. Scroll or click zooms. Touch keeps the
+// usual drag and pinch.
 import { cmPerImagePixel, decodeView, encodeView, scaleBar } from "./lib/view.js";
 
 const root = document.documentElement;
@@ -15,10 +20,13 @@ const zoomOutButton = document.getElementById("zoom-out");
 const fitButton = document.getElementById("fit");
 const fullscreenButton = document.getElementById("fullscreen");
 const label = document.querySelector(".label");
+const map = document.querySelector(".map");
+const mapFrame = document.querySelector(".map-frame");
+const hint = document.querySelector(".hint");
 
 const { width, height, tileSize, overlap, format } = work.tiles;
 const mmPerImagePixel = cmPerImagePixel(work) * 10;
-const coarsePointer = matchMedia("(pointer: coarse)").matches;
+const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const viewer = OpenSeadragon({
@@ -41,14 +49,13 @@ const viewer = OpenSeadragon({
   constrainDuringPan: true,
   minZoomImageRatio: 0.8,
   maxZoomPixelRatio: 1.5,
-  animationTime: reduceMotion ? 0.05 : 1.1,
-  springStiffness: 7.5,
-  zoomPerScroll: 1.25,
-  zoomPerClick: 2.2,
+  animationTime: reduceMotion ? 0.05 : 0.65,
+  springStiffness: 6.5,
   blendTime: reduceMotion ? 0 : 0.25,
-  maxImageCacheCount: coarsePointer ? 48 : 160,
+  maxImageCacheCount: finePointer ? 160 : 48,
   tileRetryMax: 2,
-  gestureSettingsMouse: { clickToZoom: false, dblClickToZoom: true, flickEnabled: true },
+  // The mouse is handled below; OpenSeadragon keeps touch and pen.
+  gestureSettingsMouse: { scrollToZoom: false, clickToZoom: false, dblClickToZoom: false, dragToPan: false, flickEnabled: false },
   gestureSettingsTouch: { pinchRotate: false, flickEnabled: true },
 });
 
@@ -59,27 +66,31 @@ viewer.addHandler("canvas-key", (event) => {
   }
 });
 
+// A shared link opens at its spot; the cursor only takes over once the visitor zooms.
+let followCursor = true;
+
 viewer.addOnceHandler("open", () => {
   const restored = decodeView(location.hash);
   if (restored) {
     // The preview shows the whole painting, which no longer matches the view.
     applyView(restored, true);
     preview.remove();
+    followCursor = false;
   }
   const image = viewer.world.getItemAt(0);
   const onLoaded = () => viewer.addOnceHandler("update-viewport", retirePreview);
   if (typeof image.whenFullyLoaded === "function") image.whenFullyLoaded(onLoaded);
   else image.addOnceHandler("fully-loaded-change", onLoaded);
   setTimeout(retirePreview, 10000);
-  updateScale();
+  update();
 });
 
 viewer.addHandler("open-failed", () => showStatus("This painting could not be loaded."));
 viewer.addHandler("animation-start", () => {
   if (viewer.world.getItemCount()) retirePreview();
 });
-viewer.addHandler("update-viewport", updateScale);
-viewer.addHandler("animation-finish", rememberView);
+viewer.addHandler("update-viewport", update);
+viewer.addHandler("animation-finish", scheduleRemember);
 
 let failedTiles = 0;
 viewer.addHandler("tile-load-failed", () => {
@@ -123,6 +134,160 @@ function showStatus(text) {
   status.hidden = false;
 }
 
+// ------------------------------------------------------------ the mouse
+
+let pointer = null; // last mouse position inside the stage, in CSS pixels
+
+function zoomedIn(useTarget = true) {
+  const viewport = viewer.viewport;
+  return viewport.getZoom(!useTarget) > viewport.getHomeZoom() * 1.01;
+}
+
+/**
+ * Where the view should be centred so that fraction (u, v) of the painting
+ * lines up with fraction (u, v) of the screen. The view never leaves the
+ * painting, so the screen stays filled with it.
+ */
+function targetFor(u, v) {
+  const viewport = viewer.viewport;
+  const view = viewport.getBounds(false);
+  const image = viewer.world.getItemAt(0).getBounds();
+  const centre = view.getCenter();
+  const axis = (start, length, viewLength, current, t) =>
+    viewLength >= length ? current : start + viewLength / 2 + t * (length - viewLength);
+  return new OpenSeadragon.Point(
+    axis(image.x, image.width, view.width, centre.x, u),
+    axis(image.y, image.height, view.height, centre.y, v),
+  );
+}
+
+/** The cursor's place on screen picks the same place on the painting; a margin at
+ *  the screen's edges reaches the painting's edges without precision. */
+function followTarget({ x, y }) {
+  const size = viewer.viewport.getContainerSize();
+  const edge = 0.12;
+  const fraction = (value, length) => Math.min(1, Math.max(0, (value / length - edge) / (1 - 2 * edge)));
+  return targetFor(fraction(x, size.x), fraction(y, size.y));
+}
+
+function follow() {
+  if (!pointer || !followCursor || !zoomedIn()) return;
+  viewer.viewport.panTo(followTarget(pointer));
+}
+
+/** Zoom by a factor, keeping the spot under the cursor in view. */
+function zoomAt(factor, at) {
+  const viewport = viewer.viewport;
+  const home = viewport.getHomeZoom();
+  const target = Math.min(viewport.getMaxZoom(), Math.max(home, viewport.getZoom() * factor));
+  if (target <= home * 1.01) {
+    viewport.goHome();
+    return;
+  }
+  followCursor = true;
+  viewport.zoomTo(target);
+  // The cursor mapping keeps the spot under the cursor in place as the zoom changes.
+  if (at) viewport.panTo(followTarget(at));
+  viewport.applyConstraints();
+  dismissHint();
+}
+
+function stagePoint(event) {
+  const rect = stage.getBoundingClientRect();
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+}
+
+stage.addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse") return;
+  pointer = stagePoint(event);
+  follow();
+});
+
+stage.addEventListener("pointerleave", (event) => {
+  if (event.pointerType === "mouse") pointer = null;
+});
+
+stage.addEventListener(
+  "wheel",
+  (event) => {
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+    // Trackpad pinch arrives as a ctrl+wheel with small deltas.
+    const speed = event.ctrlKey ? 0.012 : 0.0022;
+    const delta = Math.max(-120, Math.min(120, event.deltaY * unit));
+    pointer = stagePoint(event);
+    zoomAt(Math.exp(-delta * speed), pointer);
+  },
+  { passive: false },
+);
+
+viewer.addHandler("canvas-click", (event) => {
+  if (event.pointerType !== "mouse" || !event.quick) return;
+  event.preventDefaultAction = true;
+  const viewport = viewer.viewport;
+  const at = { x: event.position.x, y: event.position.y };
+  const atMax = viewport.getZoom() >= viewport.getMaxZoom() * 0.98;
+  if (event.originalEvent.shiftKey || event.originalEvent.altKey) zoomAt(1 / 2.2, at);
+  else if (atMax) viewport.goHome();
+  else zoomAt(2.2, at);
+});
+
+// ------------------------------------------------------------- preview panel
+
+let mapDragging = false;
+
+function updateMap() {
+  const viewport = viewer.viewport;
+  const show = zoomedIn(false);
+  map.classList.toggle("is-shown", show);
+  if (!show) return;
+  const image = viewer.world.getItemAt(0).getBounds(true);
+  const view = viewport.getBounds(true);
+  const left = Math.max(0, (view.x - image.x) / image.width);
+  const top = Math.max(0, (view.y - image.y) / image.height);
+  const right = Math.min(1, (view.x + view.width - image.x) / image.width);
+  const bottom = Math.min(1, (view.y + view.height - image.y) / image.height);
+  mapFrame.style.left = `${(left * 100).toFixed(3)}%`;
+  mapFrame.style.top = `${(top * 100).toFixed(3)}%`;
+  mapFrame.style.width = `${(Math.max(0, right - left) * 100).toFixed(3)}%`;
+  mapFrame.style.height = `${(Math.max(0, bottom - top) * 100).toFixed(3)}%`;
+}
+
+function panToMap(event) {
+  const rect = map.getBoundingClientRect();
+  // A small margin inside the panel reaches the painting's edges easily.
+  const edge = 0.06;
+  const fraction = (value) => Math.min(1, Math.max(0, (value - edge) / (1 - 2 * edge)));
+  const u = fraction((event.clientX - rect.left) / rect.width);
+  const v = fraction((event.clientY - rect.top) / rect.height);
+  // Hand the view over to the panel until the cursor returns to the painting.
+  followCursor = false;
+  viewer.viewport.panTo(targetFor(u, v), mapDragging && event.type === "pointermove");
+  viewer.viewport.applyConstraints();
+}
+
+map.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "mouse") return;
+  event.preventDefault();
+  mapDragging = true;
+  map.setPointerCapture(event.pointerId);
+  panToMap(event);
+});
+// With a mouse the panel needs no click: hovering over it moves the view there.
+map.addEventListener("pointermove", (event) => {
+  if (mapDragging || event.pointerType === "mouse") panToMap(event);
+});
+map.addEventListener("pointerup", () => {
+  mapDragging = false;
+});
+map.addEventListener("pointercancel", () => {
+  mapDragging = false;
+});
+// Back on the painting, the cursor leads again.
+stage.addEventListener("pointerenter", (event) => {
+  if (event.pointerType === "mouse" && !mapDragging && zoomedIn()) followCursor = true;
+});
+
 // ------------------------------------------------------------- shareable views
 
 function currentView() {
@@ -142,17 +307,24 @@ function applyView({ x, y, zoom }, immediately) {
   viewport.applyConstraints(immediately);
 }
 
+// Following the cursor ends many small animations; Safari limits how often
+// the address can change, so settle first.
+let rememberTimer = 0;
+function scheduleRemember() {
+  clearTimeout(rememberTimer);
+  rememberTimer = setTimeout(rememberView, 500);
+}
+
 function rememberView() {
-  const viewport = viewer.viewport;
-  const atHome = Math.abs(viewport.getZoom(true) / viewport.getHomeZoom() - 1) < 0.02;
-  const url = atHome ? location.pathname + location.search : location.pathname + location.search + encodeView(currentView());
-  if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", url);
+  const base = location.pathname + location.search;
+  const url = zoomedIn(false) ? base + encodeView(currentView()) : base;
+  if (url !== base + location.hash) history.replaceState(history.state, "", url);
 }
 
 // ------------------------------------------------------------------- controls
 
 let lastScale = "";
-function updateScale() {
+function update() {
   const viewport = viewer.viewport;
   const imageZoom = viewport.viewportToImageZoom(viewport.getZoom(true));
   const bar = scaleBar(mmPerImagePixel / imageZoom, 96);
@@ -162,25 +334,17 @@ function updateScale() {
     lastScale = bar.label;
   }
   const zoom = viewport.getZoom();
+  const atMax = zoom >= viewport.getMaxZoom() * 0.98;
   zoomInButton.disabled = zoom >= viewport.getMaxZoom() * 0.999;
-  zoomOutButton.disabled = zoom <= viewport.getMinZoom() * 1.001;
-  fitButton.disabled = Math.abs(zoom / viewport.getHomeZoom() - 1) < 0.02 && centredAtHome();
+  zoomOutButton.disabled = !zoomedIn();
+  fitButton.disabled = !zoomedIn();
+  root.classList.toggle("is-zoomed", zoomedIn(false));
+  root.classList.toggle("is-at-max", atMax);
+  updateMap();
 }
 
-function centredAtHome() {
-  const viewport = viewer.viewport;
-  const home = viewport.getHomeBounds().getCenter();
-  const centre = viewport.getCenter();
-  return Math.abs(home.x - centre.x) < 0.01 && Math.abs(home.y - centre.y) < 0.01;
-}
-
-function zoomBy(factor) {
-  viewer.viewport.zoomBy(factor);
-  viewer.viewport.applyConstraints();
-}
-
-zoomInButton.addEventListener("click", () => zoomBy(1.8));
-zoomOutButton.addEventListener("click", () => zoomBy(1 / 1.8));
+zoomInButton.addEventListener("click", () => zoomAt(1.8));
+zoomOutButton.addEventListener("click", () => zoomAt(1 / 1.8));
 fitButton.addEventListener("click", () => viewer.viewport.goHome());
 
 if (document.fullscreenEnabled) {
@@ -199,6 +363,7 @@ if (document.fullscreenEnabled) {
 // Keys work even before the canvas has focus.
 document.addEventListener("keydown", (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key === "Shift") root.classList.add("is-shift");
   if (event.key === "Escape" && label.open) {
     label.open = false;
     return;
@@ -207,12 +372,15 @@ document.addEventListener("keydown", (event) => {
   const viewport = viewer.viewport;
   const step = 0.12;
   const bounds = viewport.getBounds();
-  const pan = (dx, dy) => viewport.panBy(new OpenSeadragon.Point(dx * bounds.width, dy * bounds.height));
+  const pan = (dx, dy) => {
+    followCursor = false;
+    viewport.panBy(new OpenSeadragon.Point(dx * bounds.width, dy * bounds.height));
+  };
   const actions = {
-    "+": () => zoomBy(1.8),
-    "=": () => zoomBy(1.8),
-    "-": () => zoomBy(1 / 1.8),
-    _: () => zoomBy(1 / 1.8),
+    "+": () => zoomAt(1.8),
+    "=": () => zoomAt(1.8),
+    "-": () => zoomAt(1 / 1.8),
+    _: () => zoomAt(1 / 1.8),
     0: () => viewport.goHome(),
     ArrowLeft: () => pan(-step, 0),
     ArrowRight: () => pan(step, 0),
@@ -225,10 +393,34 @@ document.addEventListener("keydown", (event) => {
   action();
   viewport.applyConstraints();
 });
+document.addEventListener("keyup", (event) => {
+  if (event.key === "Shift") root.classList.remove("is-shift");
+});
+
+// ------------------------------------------------------------------- hint
+
+let hintShown = false;
+try {
+  hintShown = localStorage.getItem("art-hint-seen") === "1";
+} catch {}
+if (!hintShown && hint) {
+  hint.textContent = finePointer ? "Scroll or click to zoom, then move to look around" : "Pinch to zoom, drag to look around";
+  hint.hidden = false;
+  setTimeout(dismissHint, 7000);
+}
+
+function dismissHint() {
+  if (!hint || hint.hidden || hint.classList.contains("is-done")) return;
+  hint.classList.add("is-done");
+  try {
+    localStorage.setItem("art-hint-seen", "1");
+  } catch {}
+}
 
 // ------------------------------------------------- chrome that steps aside
 
 const IDLE_MS = 3200;
+const LOOKING_MS = 700;
 let idleTimer = 0;
 
 function wake() {
@@ -238,7 +430,7 @@ function wake() {
 }
 
 function rest() {
-  const busy = label.open || document.querySelector(".bar:hover") || document.activeElement?.closest(".bar");
+  const busy = label.open || mapDragging || document.querySelector(".bar:hover, .map:hover") || document.activeElement?.closest(".bar");
   if (busy) {
     idleTimer = setTimeout(rest, IDLE_MS);
     return;
@@ -246,7 +438,21 @@ function rest() {
   root.classList.add("is-idle");
 }
 
-for (const type of ["pointermove", "pointerdown", "keydown", "wheel", "focusin"]) {
+/** Moving the mouse across a zoomed painting is looking, not reaching for controls. */
+function onPointerMove(event) {
+  if (event.pointerType === "mouse" && zoomedIn() && stage.contains(event.target)) {
+    const nearChrome = event.clientY < 110 || event.clientY > innerHeight - 150;
+    if (!nearChrome) {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(rest, LOOKING_MS);
+      return;
+    }
+  }
+  wake();
+}
+
+window.addEventListener("pointermove", onPointerMove, { passive: true });
+for (const type of ["pointerdown", "keydown", "focusin"]) {
   window.addEventListener(type, wake, { passive: true });
 }
 wake();
