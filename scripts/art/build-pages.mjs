@@ -4,6 +4,7 @@
 //
 // Only works whose tiles have been built (they have a "tiles" entry) are published.
 
+import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +22,21 @@ if (!works.length) {
 }
 const skipped = catalogue.works.filter((work) => !work.tiles).map((work) => work.slug);
 if (skipped.length) console.log(`Skipping (no tiles yet): ${skipped.join(", ")}`);
+
+// Fingerprint the stylesheet and scripts so a changed file always gets a new
+// address: browsers can then never pair a new page with an old cached file.
+const viewHelpers = await readFile(join(artDir, "lib", "view.js"));
+const viewerPath = join(artDir, "viewer.js");
+const viewerSource = (await readFile(viewerPath, "utf8")).replace(
+  /from "\.\/lib\/view\.js(\?v=[0-9a-f]+)?"/,
+  `from "./lib/view.js?v=${fingerprint(viewHelpers)}"`,
+);
+await writeFile(viewerPath, viewerSource);
+const versions = {
+  cssVersion: fingerprint(await readFile(join(artDir, "art.css"))),
+  jsVersion: fingerprint(viewerSource),
+  osdVersion: fingerprint(await readFile(join(artDir, "vendor", "openseadragon.min.js"))),
+};
 
 const galleryTemplate = await readFile(join(templateDir, "gallery.html"), "utf8");
 const viewerTemplate = await readFile(join(templateDir, "viewer.html"), "utf8");
@@ -73,6 +89,7 @@ await writeFile(
     ogImage: `${siteUrl}img/${ordered[0].slug}-1600.jpg`,
     nav: roomNav,
     rooms: roomHtml,
+    cssVersion: versions.cssVersion,
   }, ["nav", "rooms"]),
 );
 
@@ -80,13 +97,13 @@ await writeFile(
 function wallItem(work, eager) {
   const preview = previews.get(work.slug);
   const ratio = work.tiles.width / work.tiles.height;
-  // Rows are 280 px tall (210 on tablets, 128 on phones) and stretch up to 1.4× (1.6× on phones).
+  // Rows are 280 px tall (210 on tablets, 128 on phones) and stretch up to 1.4× (2.8× on phones).
   const size = (rowHeight, stretch = 1.4) => Math.ceil(ratio * rowHeight * stretch);
   return `        <li id="${work.slug}" style="--r: ${ratio.toFixed(4)}">
           <a href="${work.slug}/">
             <img src="img/${work.slug}-800.jpg"
                  srcset="img/${work.slug}-800.jpg 800w, img/${work.slug}-1600.jpg 1600w"
-                 sizes="(max-width: 640px) ${size(128, 1.6)}px, (max-width: 1000px) ${size(210)}px, ${size(280)}px"
+                 sizes="(max-width: 640px) ${size(128, 2.8)}px, (max-width: 1000px) ${size(210)}px, ${size(280)}px"
                  width="${preview.width}" height="${preview.height}"
                  alt="${escape(work.title)} by ${escape(work.artist)}"
                  ${eager ? "" : 'loading="lazy" '}decoding="async">
@@ -142,6 +159,7 @@ for (const [index, work] of works.entries()) {
     position: index + 1,
     total: works.length,
     details,
+    ...versions,
     workJson: JSON.stringify(data).replace(/</g, "\\u003c"),
   }, ["preconnect", "workJson", "details"]);
   await mkdir(join(artDir, work.slug), { recursive: true });
@@ -189,6 +207,10 @@ function yearOf(work) {
 function ordinalWord(n) {
   const words = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth", "twenty-first"];
   return words[n] ?? `${n}th`;
+}
+
+function fingerprint(content) {
+  return createHash("sha256").update(content).digest("hex").slice(0, 10);
 }
 
 function capitalise(text) {

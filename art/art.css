@@ -310,9 +310,14 @@ a.wordmark:hover {
 @media (max-width: 640px) {
   .gallery {
     --row: 128px;
-    --stretch: 1.6;
+    --stretch: 2.8;
     --hang-x: 14px;
     --hang-y: 30px;
+  }
+
+  /* On a phone every row, the last included, fills the width. */
+  .wall::after {
+    display: none;
   }
 
   .index {

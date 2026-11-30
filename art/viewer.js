@@ -4,7 +4,7 @@
 // position on screen maps to the same position on the painting, so moving the
 // mouse is all it takes to look around. Scroll or click zooms. Touch keeps the
 // usual drag and pinch.
-import { cmPerImagePixel, decodeView, encodeView, scaleBar } from "./lib/view.js";
+import { cmPerImagePixel, decodeView, encodeView, scaleBar } from "./lib/view.js?v=8b8d175375";
 
 const root = document.documentElement;
 root.classList.remove("no-js");

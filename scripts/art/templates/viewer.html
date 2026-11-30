@@ -19,9 +19,9 @@
   {{preconnect}}
   <link rel="preload" href="../fonts/eb-garamond-roman.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/eb-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../art.css">
-  <script src="../vendor/openseadragon.min.js" defer></script>
-  <script type="module" src="../viewer.js"></script>
+  <link rel="stylesheet" href="../art.css?v={{cssVersion}}">
+  <script src="../vendor/openseadragon.min.js?v={{osdVersion}}" defer></script>
+  <script type="module" src="../viewer.js?v={{jsVersion}}"></script>
 </head>
 <body class="viewer">
   <main id="stage" class="stage" aria-label="{{title}} by {{artist}}. Drag to move around, scroll or pinch to zoom."></main>
