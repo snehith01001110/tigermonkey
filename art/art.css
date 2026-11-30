@@ -312,16 +312,18 @@ a.wordmark:hover {
   height: 100%;
   user-select: none;
   -webkit-user-drag: none;
-  filter: brightness(0.62);
 }
 
-/* The panel is dimmed; inside the frame it returns to full brightness. */
+/* Outside the frame the panel is dimmed by the frame's own shadow, which is
+   cheap to move every frame (a filter would repaint the whole panel). */
 .map-frame {
   position: absolute;
+  top: 0;
+  left: 0;
   border: 1px solid var(--ink);
-  backdrop-filter: brightness(1.6);
-  -webkit-backdrop-filter: brightness(1.6);
+  box-shadow: 0 0 0 400px rgba(17, 16, 15, 0.45);
   pointer-events: none;
+  will-change: transform;
 }
 
 .hint {

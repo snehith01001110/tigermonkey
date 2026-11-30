@@ -21,6 +21,11 @@ const mapFrame = document.querySelector(".map-frame");
 const hint = document.querySelector(".hint");
 
 const { width, height, tileSize, overlap, format } = work.tiles;
+
+// Layout values read once (and again on resize): reading them inside the
+// motion loop would force a style recalculation on every frame.
+let cachedInsets = null;
+let mapSize = null;
 const mmPerImagePixel = cmPerImagePixel(work) * 10;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -99,7 +104,11 @@ window.addEventListener("hashchange", () => {
   if (view) applyView(view, false);
 });
 
-window.addEventListener("resize", () => viewer.viewport.setMargins(insets()));
+window.addEventListener("resize", () => {
+  cachedInsets = null;
+  mapSize = null;
+  viewer.viewport.setMargins(insets());
+});
 
 function tileBase() {
   const local = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)$/.test(location.hostname);
@@ -111,6 +120,10 @@ function tileBase() {
 }
 
 function insets() {
+  return cachedInsets ?? (cachedInsets = readInsets());
+}
+
+function readInsets() {
   const style = getComputedStyle(root);
   const px = (name) => parseFloat(style.getPropertyValue(name)) || 0;
   return {
@@ -139,14 +152,19 @@ function showStatus(text) {
 // space so each step feels the same size, and while it changes, the point
 // under the cursor stays under the cursor.
 
-// Cursor zones: the middle of the screen is still; toward an edge the view
-// glides that way, faster the closer the cursor is to the edge.
-/** Radius of the still zone, as a share of the half-screen (an ellipse matching the screen). */
-const STILL = 0.34;
+// Cursor steering: speed is a smooth gradient across the screen. It is zero
+// at the centre and rises continuously toward the edges, gently at first
+// and more steeply further out, so there are no zone boundaries to feel.
+/** A tiny calm spot at the centre, so a resting hand never drifts (share of the half-screen). */
+const STILL = 0.05;
 /** Where full speed is reached, as a share of the half-screen. */
-const FULL = 0.94;
+const FULL = 0.97;
+/** Shape of the gradient: higher is gentler near the centre. */
+const CURVE = 1.8;
+/** Past this distance the cursor shows its direction chevron. */
+const SHOW_DIRECTION = 0.18;
 /** Glide speed at the edge, in screen pixels per second, at the whole-painting zoom. */
-const TOP_SPEED = 1100;
+const TOP_SPEED = 1300;
 /** How quickly the glide gathers or loses speed (seconds to reach about two thirds). */
 const EASE_TIME = 0.22;
 
@@ -269,7 +287,13 @@ function stepMotion(now) {
   const blend = 1 - Math.exp(-dt / (reduceMotion ? 0.01 : EASE_TIME));
   motion.dx += (wanted.x - motion.dx) * blend;
   motion.dy += (wanted.y - motion.dy) * blend;
-  const drifting = Math.hypot(motion.dx, motion.dy) > 12;
+  const asking = wanted.x !== 0 || wanted.y !== 0;
+  // Let a fading glide run all the way down instead of cutting it off.
+  if (!asking && Math.hypot(motion.dx, motion.dy) < 0.5) {
+    motion.dx = 0;
+    motion.dy = 0;
+  }
+  const drifting = motion.dx !== 0 || motion.dy !== 0;
   if (drifting) {
     const g = geometry(zoom);
     if (motion.anchor) {
@@ -287,9 +311,6 @@ function stepMotion(now) {
       motion.vx = 0;
       motion.vy = 0;
     }
-  } else {
-    motion.dx = 0;
-    motion.dy = 0;
   }
   if (motion.anchor) {
     const unit = geometry(zoom).unit;
@@ -373,7 +394,7 @@ function zoneVelocity(depth) {
   const r = Math.hypot(offset.x, offset.y);
   if (r <= STILL) return { x: 0, y: 0 };
   const t = Math.min(1, (r - STILL) / (FULL - STILL));
-  const eased = t * t * (3 - 2 * t); // smoothstep: no jolt leaving the still zone
+  const eased = t ** CURVE;
   // Deeper in there is more painting to cross, so the top speed rises gently.
   const speed = TOP_SPEED * (1 + 0.22 * depth) * eased;
   const size = viewer.viewport.getContainerSize();
@@ -394,7 +415,7 @@ const DIRECTIONS = ["e", "se", "s", "sw", "w", "nw", "n", "ne"];
 function updateZoneCursor() {
   const offset = zoneOffset();
   let direction = "";
-  if (offset && followCursor && zoomedIn() && Math.hypot(offset.x, offset.y) > STILL) {
+  if (offset && followCursor && zoomedIn() && Math.hypot(offset.x, offset.y) > SHOW_DIRECTION) {
     const size = viewer.viewport.getContainerSize();
     const angle = Math.atan2(offset.y * size.y, offset.x * size.x);
     direction = DIRECTIONS[(Math.round(angle / (Math.PI / 4)) + 8) % 8];
@@ -466,10 +487,11 @@ function updateMap() {
   const top = Math.max(0, (view.y - image.y) / image.height);
   const right = Math.min(1, (view.x + view.width - image.x) / image.width);
   const bottom = Math.min(1, (view.y + view.height - image.y) / image.height);
-  mapFrame.style.left = `${(left * 100).toFixed(3)}%`;
-  mapFrame.style.top = `${(top * 100).toFixed(3)}%`;
-  mapFrame.style.width = `${(Math.max(0, right - left) * 100).toFixed(3)}%`;
-  mapFrame.style.height = `${(Math.max(0, bottom - top) * 100).toFixed(3)}%`;
+  mapSize ??= { w: map.clientWidth, h: map.clientHeight };
+  // Moved with a transform so the browser only recomposites, never re-lays out.
+  mapFrame.style.transform = `translate(${(left * mapSize.w).toFixed(2)}px, ${(top * mapSize.h).toFixed(2)}px)`;
+  mapFrame.style.width = `${(Math.max(0, right - left) * mapSize.w).toFixed(2)}px`;
+  mapFrame.style.height = `${(Math.max(0, bottom - top) * mapSize.h).toFixed(2)}px`;
 }
 
 function panToMap(event) {
@@ -639,7 +661,7 @@ function showCursor() {
 }
 
 function hideCursor() {
-  if (Math.hypot(motion.dx, motion.dy) > 12 || wantsDrift() || mapDragging) {
+  if (motion.dx !== 0 || motion.dy !== 0 || wantsDrift() || mapDragging) {
     cursorTimer = setTimeout(hideCursor, 400);
     return;
   }
