@@ -132,90 +132,211 @@ a.wordmark:hover {
 }
 
 /* ---------------------------------------------------------------- gallery */
+/* Rooms by century; each wall is hung in justified rows, every painting at
+   the row's height with its true proportions. Pure CSS, so it scales to
+   hundreds of works with no script. */
 
-.gallery-head {
-  padding: 18svh var(--gutter) 0;
-  text-align: center;
+.gallery {
+  --row: 280px;
+  --stretch: 1.4; /* how far a row may grow to fill the wall */
+  --hang-x: 44px;
+  --hang-y: 56px;
 }
 
-.gallery-head h1 {
+.index {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: max(18px, env(safe-area-inset-top)) var(--gutter) 16px;
+  background: rgba(17, 16, 15, 0.9);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.index h1 {
   margin: 0;
   font-weight: 400;
+  line-height: 1;
 }
 
-.gallery-head p {
-  max-width: 24ch;
-  margin: 28px auto 0;
-  font-size: clamp(24px, 3.2vw, 34px);
-  line-height: 1.3;
-  text-wrap: balance;
+.centuries {
+  display: flex;
+  gap: 26px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  font-variant-numeric: lining-nums;
 }
 
-.works {
+.centuries::-webkit-scrollbar {
+  display: none;
+}
+
+.centuries a {
+  flex: none;
+  color: var(--muted);
+  transition: color 0.3s var(--ease);
+}
+
+.centuries a:hover {
+  color: var(--ink);
+}
+
+.rooms {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8svh var(--gutter) 18svh;
+}
+
+.room {
+  margin-top: 14svh;
+}
+
+.room:first-child {
+  margin-top: 0;
+}
+
+.room,
+.wall li {
+  scroll-margin-top: 96px;
+}
+
+.room-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 44px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.room-head h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.room-head p {
+  flex: none;
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-variant-numeric: lining-nums;
+}
+
+.wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hang-y) var(--hang-x);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.work {
-  padding: 18svh var(--gutter) 0;
+/* Keeps the last row hung at its natural height instead of stretching. */
+.wall::after {
+  content: "";
+  flex: 999 1 0;
 }
 
-.work a {
+.wall li {
+  /* Grow in proportion to width, so every painting in a row shares a height. */
+  flex: var(--r) 1 calc(var(--r) * var(--row));
+  min-width: 0;
+  /* A row with few works grows only so far; the rest of the wall stays bare. */
+  max-width: calc(var(--r) * var(--row) * var(--stretch));
+}
+
+.wall a {
   display: block;
-  width: fit-content;
-  margin: 0 auto;
   cursor: zoom-in;
 }
 
-.work img {
+.wall img {
   display: block;
-  width: min(100%, 1200px, calc(80svh * var(--ratio)));
+  width: 100%;
   height: auto;
-  aspect-ratio: var(--ratio);
-  margin: 0 auto;
+  aspect-ratio: var(--r);
   background: #1a1917;
   color: transparent; /* hide alt text while the image loads */
+  transition: opacity 0.4s var(--ease);
 }
 
-.work figure {
-  margin: 0;
+.wall a:hover img {
+  opacity: 0.86;
 }
 
-.work figcaption {
-  margin-top: 22px;
-  text-align: center;
+.wall a:focus-visible {
+  outline-offset: 8px;
 }
 
-.work cite {
+.label {
   display: block;
-  font-size: 21px;
-  transition: opacity 0.3s var(--ease);
+  margin-top: 14px;
+  line-height: 1.35;
 }
 
-.work .attribution {
+.label cite {
   display: block;
-  margin-top: 2px;
-  font-size: 15px;
-  color: var(--muted);
+  font-size: 17px;
+  text-wrap: balance;
 }
 
-.work a:hover cite {
-  opacity: 0.75;
-}
-
-.work a:focus-visible {
-  outline-offset: 12px;
-}
-
-.gallery-foot {
-  max-width: 40ch;
-  margin: 0 auto;
-  padding: 22svh var(--gutter) 64px;
-  text-align: center;
+.label span {
+  display: block;
+  margin-top: 3px;
   font-size: 14px;
   color: var(--muted);
-  text-wrap: balance;
+}
+
+@media (max-width: 1000px) {
+  .gallery {
+    --row: 210px;
+    --hang-x: 32px;
+    --hang-y: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .gallery {
+    --row: 128px;
+    --stretch: 1.6;
+    --hang-x: 14px;
+    --hang-y: 30px;
+  }
+
+  .index {
+    padding-bottom: 14px;
+  }
+
+  .centuries {
+    gap: 18px;
+    font-size: 12px;
+  }
+
+  .room-head {
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 28px;
+  }
+
+  .label cite {
+    font-size: 15px;
+  }
+
+  .label span {
+    font-size: 12.5px;
+  }
 }
 
 /* ----------------------------------------------------------------- viewer */
@@ -317,6 +438,17 @@ a.wordmark:hover {
 
 .is-idle .map.is-shown {
   opacity: 0.55;
+}
+
+/* On touch screens the panel steps aside with the rest of the controls,
+   and comes back with them on the next touch. */
+@media (hover: none) {
+  .is-idle .map.is-shown {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.7s var(--ease), visibility 0s linear 0.7s;
+  }
 }
 
 .map.is-shown:hover {

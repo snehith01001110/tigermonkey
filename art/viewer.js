@@ -49,7 +49,9 @@ const viewer = OpenSeadragon({
   tileRetryMax: 2,
   // The mouse is handled below; OpenSeadragon keeps touch and pen.
   gestureSettingsMouse: { scrollToZoom: false, clickToZoom: false, dblClickToZoom: false, dragToPan: false, flickEnabled: false },
-  gestureSettingsTouch: { pinchRotate: false, flickEnabled: true },
+  // Touch and pen are handled below too, so they share the same motion and edges.
+  gestureSettingsTouch: { dragToPan: false, pinchToZoom: false, flickEnabled: false, clickToZoom: false, dblClickToZoom: false, dblClickDragToZoom: false, pinchRotate: false },
+  gestureSettingsPen: { dragToPan: false, pinchToZoom: false, flickEnabled: false, clickToZoom: false, dblClickToZoom: false, dblClickDragToZoom: false, pinchRotate: false },
 });
 
 /**
@@ -229,10 +231,13 @@ const TOP_SPEED = 1300;
 const EASE_TIME = 0.22;
 /** How quickly the view eases back when it overhangs the painting's edge (seconds). */
 const EDGE_EASE = 0.16;
+/** How long a touch flick takes to lose about two thirds of its speed (seconds); close to iOS. */
+const FLING_TAU = 0.45;
 
 const motion = {
   frame: 0, last: 0, lz: 0, vlz: 0, tlz: 0, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, anchor: null,
   dx: 0, dy: 0, // current glide velocity from the cursor zones, in screen px/s
+  fx: 0, fy: 0, // momentum from a touch flick, in screen px/s
 };
 
 let pointer = null; // last mouse position inside the stage, in CSS pixels
@@ -294,21 +299,23 @@ function clampCentre(x, y, z) {
 /**
  * Where the view should rest relative to the painting's edges, on each axis:
  * where the painting is larger than the screen, no wall may show beside it;
- * where it is smaller, it should sit fully on screen, a rule that is relaxed
- * while zooming (fillOnly) so the point under the cursor never moves.
+ * where it is smaller, it rests centred, a rule that is relaxed while zooming
+ * (fillOnly) so the point under the cursor never moves.
  * The motion loop eases toward this softly, so changes in rule never jump.
  */
 function holdOnPainting(x, y, g, fillOnly = false) {
   const image = viewer.world.getItemAt(0).getBounds();
-  const axis = (value, start, length, before, after) => {
+  const home = viewer.viewport.getHomeBounds().getCenter();
+  const axis = (value, start, length, before, after, rest) => {
     const a = start + before;
     const b = start + length - after;
-    if (a > b && fillOnly) return value; // smaller than the screen: free while zooming
-    return Math.min(Math.max(a, b), Math.max(Math.min(a, b), value));
+    // Smaller than the screen on this axis: free while zooming, otherwise centred.
+    if (a > b) return fillOnly ? value : rest;
+    return Math.min(b, Math.max(a, value));
   };
   return {
-    x: axis(x, image.x, image.width, g.left, g.right),
-    y: axis(y, image.y, image.height, g.top, g.bottom),
+    x: axis(x, image.x, image.width, g.left, g.right, home.x),
+    y: axis(y, image.y, image.height, g.top, g.bottom, home.y),
   };
 }
 
@@ -346,6 +353,8 @@ function stopMotion() {
   cancelAnimationFrame(motion.frame);
   motion.frame = 0;
   motion.anchor = null;
+  motion.fx = 0;
+  motion.fy = 0;
 }
 
 function panTarget({ x, y }) {
@@ -410,6 +419,30 @@ function stepMotionFrame(now) {
       motion.vy = 0;
     }
   }
+  // Momentum from a touch flick: glides on and slows like a phone scroll view.
+  const flinging = motion.fx !== 0 || motion.fy !== 0;
+  if (flinging) {
+    if (motion.anchor) {
+      motion.anchor.sx -= motion.fx * dt;
+      motion.anchor.ex -= motion.fx * dt;
+      motion.anchor.sy -= motion.fy * dt;
+      motion.anchor.ey -= motion.fy * dt;
+    } else {
+      motion.tx += motion.fx * dt * g.unit;
+      motion.ty += motion.fy * dt * g.unit;
+      motion.x = motion.tx;
+      motion.y = motion.ty;
+      motion.vx = 0;
+      motion.vy = 0;
+    }
+    const decay = Math.exp(-dt / (reduceMotion ? 0.01 : FLING_TAU));
+    motion.fx *= decay;
+    motion.fy *= decay;
+    if (Math.hypot(motion.fx, motion.fy) < 3) {
+      motion.fx = 0;
+      motion.fy = 0;
+    }
+  }
   if (motion.anchor) {
     // The cursor's offset from the centre blends from where the zoom began to
     // where it must end (kept on the painting) as the zoom progresses, so the
@@ -450,9 +483,11 @@ function stepMotionFrame(now) {
     motion.y += cy;
     motion.tx += cx;
     motion.ty += cy;
-    // A glide pushing into an edge stops there.
+    // A glide pushing into an edge stops there; a flick dies quickly against it.
     if (cx * motion.dx < 0) motion.dx = 0;
     if (cy * motion.dy < 0) motion.dy = 0;
+    if (cx * motion.fx < 0) motion.fx *= Math.exp(-dt / 0.05);
+    if (cy * motion.fy < 0) motion.fy *= Math.exp(-dt / 0.05);
   }
   const onPainting = Math.hypot(held.x - motion.x, held.y - motion.y) < g.unit * 0.1;
 
@@ -464,7 +499,7 @@ function stepMotionFrame(now) {
   const panSettled =
     Math.hypot(motion.tx - motion.x, motion.ty - motion.y) < pixel * 0.1 &&
     Math.hypot(motion.vx, motion.vy) * 0.016 < pixel * 0.1;
-  if (zoomSettled && panSettled && onPainting && !motion.anchor && !drifting && !wantsDrift()) {
+  if (zoomSettled && panSettled && onPainting && !motion.anchor && !drifting && !flinging && !wantsDrift()) {
     viewport.zoomTo(Math.exp(motion.tlz), null, true);
     viewport.panTo(new OpenSeadragon.Point(motion.tx, motion.ty), true);
     motion.frame = 0;
@@ -607,10 +642,154 @@ viewer.addHandler("canvas-click", (event) => {
   else zoomAt(atMax ? 1 / 2.2 : 2.2, at);
 });
 
-// Touch and pen go to OpenSeadragon; let go of the view when they start.
-viewer.addHandler("canvas-press", (event) => {
-  if (event.pointerType !== "mouse") stopMotion();
-});
+// ------------------------------------------------------------------- touch
+//
+// The painting sticks to the finger: drags move it 1:1 with no lag, pinches
+// zoom about the point between the fingers. Past an edge or a zoom limit it
+// resists like a rubber band and springs back on release; a flick carries on
+// with momentum and slows naturally. A double tap zooms in where tapped.
+
+const fingers = new Map(); // pointerId -> position in the stage, CSS px
+let gesture = null;
+let gestureFrame = 0;
+let tap = null; // the current touch, while it could still be a tap
+let lastTap = null; // the previous tap, for double taps
+
+const isTouch = (event) => event.pointerType === "touch" || event.pointerType === "pen";
+
+/** Midpoint of the first two fingers, and the distance between them. */
+function fingerCentre() {
+  const points = [...fingers.values()];
+  const a = points[0];
+  const b = points[Math.min(1, points.length - 1)];
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y) };
+}
+
+/** iOS-style rubber band: the further past the edge, the stronger the resistance. */
+function rubber(overshoot, size) {
+  if (overshoot === 0) return 0;
+  const pulled = (1 - 1 / ((Math.abs(overshoot) * 0.55) / size + 1)) * size;
+  return Math.sign(overshoot) * pulled;
+}
+
+/** Start (or restart, when a finger is added or lifted) from the view as it is now. */
+function beginGesture() {
+  stopMotion();
+  retirePreview();
+  const viewport = viewer.viewport;
+  const centre = fingerCentre();
+  gesture = {
+    start: centre,
+    zoom: viewport.getZoom(true),
+    point: viewport.pointFromPixel(new OpenSeadragon.Point(centre.x, centre.y), true),
+    samples: [],
+    last: centre,
+  };
+}
+
+function applyGesture() {
+  gestureFrame = 0;
+  if (!gesture || !fingers.size) return;
+  const viewport = viewer.viewport;
+  const home = viewport.getHomeZoom();
+  const max = viewport.getMaxZoom();
+  const centre = fingerCentre();
+  gesture.last = centre;
+  const pinching = fingers.size > 1 && gesture.start.distance > 0;
+  let zoom = gesture.zoom * (pinching ? centre.distance / gesture.start.distance : 1);
+  if (zoom < home) zoom = home * (zoom / home) ** 0.35; // resist past the limits
+  if (zoom > max) zoom = max * (zoom / max) ** 0.35;
+  const g = geometry(zoom);
+  // Keep the point that was under the fingers under the fingers.
+  let x = gesture.point.x - (centre.x - g.centrePx.x) * g.unit;
+  let y = gesture.point.y - (centre.y - g.centrePx.y) * g.unit;
+  const held = holdOnPainting(x, y, g);
+  x = held.x + rubber(x - held.x, g.size.x * g.unit);
+  y = held.y + rubber(y - held.y, g.size.y * g.unit);
+  viewport.zoomTo(zoom, null, true);
+  viewport.panTo(new OpenSeadragon.Point(x, y), true);
+  const now = performance.now();
+  gesture.samples.push({ t: now, x, y, unit: g.unit });
+  while (gesture.samples.length > 2 && now - gesture.samples[0].t > 100) gesture.samples.shift();
+}
+
+function endGesture() {
+  const samples = gesture ? gesture.samples : [];
+  const at = gesture ? gesture.last : null;
+  gesture = null;
+  startMotion();
+  const viewport = viewer.viewport;
+  const zoom = viewport.getZoom(true);
+  // Spring back inside the zoom limits, about the last point between the fingers.
+  if (zoom < viewport.getHomeZoom() * 0.999) zoomAt(viewport.getHomeZoom() / zoom, at);
+  else if (zoom > viewport.getMaxZoom() * 1.001) zoomAt(viewport.getMaxZoom() / zoom, at);
+  // Carry on with the finger's speed if it was still moving when lifted.
+  if (samples.length >= 2) {
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    const seconds = (last.t - first.t) / 1000;
+    if (seconds > 0.008 && performance.now() - last.t < 80) {
+      const cap = 9000;
+      motion.fx = Math.max(-cap, Math.min(cap, (last.x - first.x) / seconds / last.unit));
+      motion.fy = Math.max(-cap, Math.min(cap, (last.y - first.y) / seconds / last.unit));
+    }
+  }
+  scheduleRemember();
+}
+
+stage.addEventListener(
+  "pointerdown",
+  (event) => {
+    if (!isTouch(event)) return;
+    const point = stagePoint(event);
+    fingers.set(event.pointerId, point);
+    tap = fingers.size === 1 ? { t: performance.now(), x: point.x, y: point.y, moved: false } : null;
+    beginGesture();
+  },
+  { capture: true },
+);
+
+stage.addEventListener(
+  "pointermove",
+  (event) => {
+    if (!fingers.has(event.pointerId)) return;
+    const point = stagePoint(event);
+    fingers.set(event.pointerId, point);
+    if (tap && Math.hypot(point.x - tap.x, point.y - tap.y) > 10) tap.moved = true;
+    // One update per frame, however fast the touch screen reports.
+    if (!gestureFrame) gestureFrame = requestAnimationFrame(applyGesture);
+  },
+  { capture: true },
+);
+
+function liftFinger(event) {
+  if (!fingers.has(event.pointerId)) return;
+  if (gestureFrame) {
+    cancelAnimationFrame(gestureFrame);
+    applyGesture(); // use the finger's final position
+  }
+  fingers.delete(event.pointerId);
+  if (fingers.size) {
+    beginGesture(); // carry on with the remaining finger
+    return;
+  }
+  endGesture();
+  const wasTap = event.type === "pointerup" && tap && !tap.moved && performance.now() - tap.t < 300;
+  if (wasTap) {
+    const now = performance.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 40) {
+      const atMax = targetZoom() >= viewer.viewport.getMaxZoom() * 0.98;
+      zoomAt(atMax ? 1 / 2.5 : 2.5, { x: tap.x, y: tap.y });
+      lastTap = null;
+    } else {
+      lastTap = { t: now, x: tap.x, y: tap.y };
+    }
+  }
+  tap = null;
+}
+
+stage.addEventListener("pointerup", liftFinger, { capture: true });
+stage.addEventListener("pointercancel", liftFinger, { capture: true });
 
 // ------------------------------------------------------------- preview panel
 

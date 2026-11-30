@@ -33,41 +33,70 @@ for (const work of works) {
   previews.set(work.slug, { width, height });
 }
 
-// Gallery
-const galleryItems = works.map((work, index) => {
-  const preview = previews.get(work.slug);
-  const ratio = (work.tiles.width / work.tiles.height).toFixed(4);
-  return `      <li class="work" id="${work.slug}">
-        <a href="${work.slug}/">
-          <figure>
-            <img src="img/${work.slug}-1600.jpg"
-                 srcset="img/${work.slug}-800.jpg 800w, img/${work.slug}-1600.jpg 1600w, img/${work.slug}-2400.jpg 2400w"
-                 sizes="(max-width: 640px) calc(100vw - 32px), min(1200px, 90vw)"
-                 width="${preview.width}" height="${preview.height}"
-                 alt="${escape(work.title)} by ${escape(work.artist)}"
-                 ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"
-                 style="--ratio: ${ratio}; view-transition-name: work-${work.slug}">
-            <figcaption>
-              <cite>${escape(work.title)}</cite>
-              <span class="attribution">${escape(work.artist)}, ${escape(work.year)}</span>
-            </figcaption>
-          </figure>
-        </a>
-      </li>`;
-});
+// Gallery: rooms by century, hung chronologically.
+const ordered = [...works].sort((a, b) => yearOf(a) - yearOf(b) || a.artist.localeCompare(b.artist));
+const rooms = [];
+for (const work of ordered) {
+  const century = Math.floor(yearOf(work) / 100) + 1;
+  if (!rooms.length || rooms.at(-1).century !== century) rooms.push({ century, works: [] });
+  rooms.at(-1).works.push(work);
+}
+
+const roomNav = rooms
+  .map((room) => `      <a href="#c${room.century}">${(room.century - 1) * 100}s</a>`)
+  .join("\n");
+
+let shown = 0;
+const roomHtml = rooms
+  .map((room) => {
+    const start = (room.century - 1) * 100;
+    const items = room.works.map((work) => wallItem(work, shown++ < 4)).join("\n");
+    const n = room.works.length;
+    return `    <section class="room" id="c${room.century}" aria-labelledby="c${room.century}-title">
+      <header class="room-head">
+        <h2 id="c${room.century}-title">${capitalise(ordinalWord(room.century))} century</h2>
+        <p>${start}–${start + 99} · ${capitalise(numberWord(n))} ${n === 1 ? "work" : "works"}</p>
+      </header>
+      <ul class="wall">
+${items}
+      </ul>
+    </section>`;
+  })
+  .join("\n\n");
 
 const count = numberWord(works.length);
 await writeFile(
   join(artDir, "index.html"),
   fill(galleryTemplate, {
     description: `${capitalise(count)} paintings, close enough to see the brushstrokes.`,
-    intro: `${capitalise(count)} paintings, close enough to see the brushstrokes.`,
-    footer: `Every painting here is in the public domain. The images come from the museums that hold them, by way of Wikimedia Commons.`,
     siteUrl,
-    ogImage: `${siteUrl}img/${works[0].slug}-1600.jpg`,
-    works: galleryItems.join("\n"),
-  }, ["works"]),
+    ogImage: `${siteUrl}img/${ordered[0].slug}-1600.jpg`,
+    nav: roomNav,
+    rooms: roomHtml,
+  }, ["nav", "rooms"]),
 );
+
+/** One painting on the wall: hung at the row's height, keeping its proportions. */
+function wallItem(work, eager) {
+  const preview = previews.get(work.slug);
+  const ratio = work.tiles.width / work.tiles.height;
+  // Rows are 280 px tall (210 on tablets, 128 on phones) and stretch up to 1.4× (1.6× on phones).
+  const size = (rowHeight, stretch = 1.4) => Math.ceil(ratio * rowHeight * stretch);
+  return `        <li id="${work.slug}" style="--r: ${ratio.toFixed(4)}">
+          <a href="${work.slug}/">
+            <img src="img/${work.slug}-800.jpg"
+                 srcset="img/${work.slug}-800.jpg 800w, img/${work.slug}-1600.jpg 1600w"
+                 sizes="(max-width: 640px) ${size(128, 1.6)}px, (max-width: 1000px) ${size(210)}px, ${size(280)}px"
+                 width="${preview.width}" height="${preview.height}"
+                 alt="${escape(work.title)} by ${escape(work.artist)}"
+                 ${eager ? "" : 'loading="lazy" '}decoding="async">
+            <span class="label">
+              <cite>${escape(work.title)}</cite>
+              <span>${escape(work.artist)}, ${escape(work.year)}</span>
+            </span>
+          </a>
+        </li>`;
+}
 
 // Viewer pages
 for (const [index, work] of works.entries()) {
@@ -80,19 +109,23 @@ for (const [index, work] of works.entries()) {
     tileVersion: catalogue.tileVersion,
     widthCm: work.widthCm,
     heightCm: work.heightCm,
+    scanWidthCm: work.scanWidthCm,
+    scanHeightCm: work.scanHeightCm,
     tiles: work.tiles,
   };
+  const rows = [
+    ["Medium", escape(work.medium)],
+    ["Size", escape(`${formatCm(work.heightCm)} × ${formatCm(work.widthCm)} cm`)],
+    ["Collection", escape(work.collection)],
+    work.accession ? ["Number", escape(work.accession)] : null,
+    ["Image", `<a href="${escape(work.source.page)}" rel="noopener">${escape(work.credit)}</a>`],
+    ["Scan", escape(`${work.tiles.width.toLocaleString("en-US")} × ${work.tiles.height.toLocaleString("en-US")} pixels`)],
+  ].filter(Boolean);
+  const details = rows.map(([term, value]) => `        <dt>${term}</dt><dd>${value}</dd>`).join("\n");
   const html = fill(viewerTemplate, {
     title: work.title,
     artist: work.artist,
     year: work.year,
-    medium: work.medium,
-    size: `${formatCm(work.heightCm)} × ${formatCm(work.widthCm)} cm`,
-    collection: work.collection,
-    accession: work.accession,
-    credit: work.credit,
-    sourcePage: work.source.page,
-    pixels: `${work.tiles.width.toLocaleString("en-US")} × ${work.tiles.height.toLocaleString("en-US")} pixels`,
     description: `${work.title} by ${work.artist}, ${work.year}, in ${describePixels(work.tiles)}.`,
     pageUrl,
     ogImage: `${siteUrl}img/${work.slug}-1600.jpg`,
@@ -108,8 +141,9 @@ for (const [index, work] of works.entries()) {
     nextTitle: next.title,
     position: index + 1,
     total: works.length,
+    details,
     workJson: JSON.stringify(data).replace(/</g, "\\u003c"),
-  }, ["preconnect", "workJson"]);
+  }, ["preconnect", "workJson", "details"]);
   await mkdir(join(artDir, work.slug), { recursive: true });
   await writeFile(join(artDir, work.slug, "index.html"), html);
 }
@@ -142,7 +176,19 @@ function describePixels({ width, height }) {
 }
 
 function numberWord(n) {
-  return ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] ?? String(n);
+  return ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"][n] ?? String(n);
+}
+
+/** The first four-digit year in a date such as "c. 1474–78". */
+function yearOf(work) {
+  const match = /\d{4}/.exec(work.year);
+  if (!match) throw new Error(`${work.slug}: no year in "${work.year}"`);
+  return Number(match[0]);
+}
+
+function ordinalWord(n) {
+  const words = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth", "twenty-first"];
+  return words[n] ?? `${n}th`;
 }
 
 function capitalise(text) {

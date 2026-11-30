@@ -123,6 +123,251 @@
         "overlap": 1,
         "format": "jpeg"
       }
+    },
+    {
+      "slug": "the-birth-of-venus",
+      "title": "The Birth of Venus",
+      "artist": "Sandro Botticelli",
+      "year": "c. 1485",
+      "medium": "Tempera on canvas",
+      "heightCm": 172.5,
+      "widthCm": 278.5,
+      "collection": "Gallerie degli Uffizi, Florence",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg",
+        "sha1": "cbd8e9c7cc4ec1d5606b359d9da1f6d9833b924a"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 18840,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "girl-with-a-pearl-earring",
+      "title": "Girl with a Pearl Earring",
+      "artist": "Johannes Vermeer",
+      "year": "c. 1665",
+      "medium": "Oil on canvas",
+      "heightCm": 44.5,
+      "widthCm": 39,
+      "collection": "Mauritshuis, The Hague",
+      "accession": "670",
+      "credit": "Mauritshuis, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/1665_Girl_with_a_Pearl_Earring.jpg",
+        "sha1": "863e60ca490e9e58214f2ecc5931d2d9b837f6d8"
+      },
+      "tiles": {
+        "width": 12285,
+        "height": 14550,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "a-sunday-on-la-grande-jatte",
+      "title": "A Sunday on La Grande Jatte",
+      "artist": "Georges Seurat",
+      "year": "1884–86",
+      "medium": "Oil on canvas",
+      "heightCm": 207.5,
+      "widthCm": 308.1,
+      "collection": "The Art Institute of Chicago",
+      "accession": "1926.224",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Georges_Seurat_-_A_Sunday_on_La_Grande_Jatte_--_1884_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Georges_Seurat_-_A_Sunday_on_La_Grande_Jatte_--_1884_-_Google_Art_Project.jpg",
+        "sha1": "da659d7177a8d6d365c0bb980e5f30b15d75717a"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 19970,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-great-wave",
+      "title": "The Great Wave off Kanagawa",
+      "artist": "Katsushika Hokusai",
+      "year": "c. 1830–32",
+      "medium": "Woodblock print; ink and colour on paper",
+      "heightCm": 25.7,
+      "widthCm": 37.9,
+      "collection": "The Metropolitan Museum of Art, New York",
+      "accession": "JP1847",
+      "credit": "The Metropolitan Museum of Art",
+      "source": {
+        "page": "https://www.metmuseum.org/art/collection/search/45434",
+        "url": "https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg",
+        "sha1": "88cc5b48d09f7f81bad425206dc76a47084aaf99"
+      },
+      "quality": 90,
+      "tiles": {
+        "width": 3859,
+        "height": 2594,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-garden-of-earthly-delights",
+      "title": "The Garden of Earthly Delights",
+      "artist": "Hieronymus Bosch",
+      "year": "c. 1490–1500",
+      "medium": "Oil on oak panels",
+      "heightCm": 205.5,
+      "widthCm": 384.9,
+      "scanHeightCm": 220,
+      "scanWidthCm": 390,
+      "collection": "Museo Nacional del Prado, Madrid",
+      "accession": "P002823",
+      "credit": "Museo del Prado in Google Earth, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:The_Garden_of_Earthly_Delights_by_Bosch_High_Resolution.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/6/6d/The_Garden_of_Earthly_Delights_by_Bosch_High_Resolution.jpg",
+        "sha1": "ba84458a07641d1f5514b3507382411f0854cb31"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 17078,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-kiss",
+      "title": "The Kiss",
+      "artist": "Gustav Klimt",
+      "year": "1907–08",
+      "medium": "Oil and gold leaf on canvas",
+      "heightCm": 180,
+      "widthCm": 180,
+      "collection": "Belvedere, Vienna",
+      "accession": "912",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
+        "sha1": "a944e309232d18fa1515dea297d994756b899d65"
+      },
+      "quality": 88,
+      "tiles": {
+        "width": 7376,
+        "height": 7401,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "ginevra-de-benci",
+      "title": "Ginevra de’ Benci",
+      "artist": "Leonardo da Vinci",
+      "year": "c. 1474–78",
+      "medium": "Oil on panel",
+      "heightCm": 38.1,
+      "widthCm": 37,
+      "collection": "National Gallery of Art, Washington",
+      "accession": "1967.6.1.a",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_-_Ginevra_de%27_Benci_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/3/39/Leonardo_da_Vinci_-_Ginevra_de%27_Benci_-_Google_Art_Project.jpg",
+        "sha1": "fa4d6764d1b9d69fc0b360b20490c31f01b7d249"
+      },
+      "tiles": {
+        "width": 10483,
+        "height": 11110,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-bedroom",
+      "title": "The Bedroom",
+      "artist": "Vincent van Gogh",
+      "year": "1888",
+      "medium": "Oil on canvas",
+      "heightCm": 72.4,
+      "widthCm": 91.3,
+      "collection": "Van Gogh Museum, Amsterdam",
+      "accession": "s0047V1962",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/7/76/Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg",
+        "sha1": "9c979286f2ba78bcd5d90414fcf53db012e5da4b"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 23803,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-scream",
+      "title": "The Scream",
+      "artist": "Edvard Munch",
+      "year": "1893",
+      "medium": "Tempera and crayon on cardboard",
+      "heightCm": 91,
+      "widthCm": 73.5,
+      "collection": "National Museum, Oslo",
+      "accession": "NG.M.00939",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_The_Scream_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/86/Edvard_Munch_-_The_Scream_-_Google_Art_Project.jpg",
+        "sha1": "50da9216dd9ae278ecfe684721b329d7f5882eae"
+      },
+      "quality": 88,
+      "tiles": {
+        "width": 6232,
+        "height": 7880,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "woman-with-a-parasol",
+      "title": "Woman with a Parasol – Madame Monet and Her Son",
+      "artist": "Claude Monet",
+      "year": "1875",
+      "medium": "Oil on canvas",
+      "heightCm": 100,
+      "widthCm": 81,
+      "collection": "National Gallery of Art, Washington",
+      "accession": "1983.1.29",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg",
+        "sha1": "a25b632e68436482e6a52d98729d8dc856b87493"
+      },
+      "quality": 88,
+      "tiles": {
+        "width": 6001,
+        "height": 7455,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
     }
   ]
 }

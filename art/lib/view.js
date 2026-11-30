@@ -2,10 +2,13 @@
 // No DOM access here so it can be unit tested under Node.
 
 /** Real-world centimetres covered by one pixel of the scan. */
-export function cmPerImagePixel({ widthCm, heightCm, tiles }) {
+export function cmPerImagePixel({ widthCm, heightCm, scanWidthCm, scanHeightCm, tiles }) {
+  // Some scans include the frame; scanWidthCm/scanHeightCm say what the scan covers.
+  const w = scanWidthCm ?? widthCm;
+  const h = scanHeightCm ?? heightCm;
   // Geometric mean of both axes: scans are sometimes cropped a little
   // differently from the museum's measurement, and this splits the difference.
-  return Math.sqrt((widthCm / tiles.width) * (heightCm / tiles.height));
+  return Math.sqrt((w / tiles.width) * (h / tiles.height));
 }
 
 const STEPS_MM = [];

@@ -20,19 +20,15 @@
   <link rel="stylesheet" href="art.css">
 </head>
 <body class="gallery">
-  <header class="gallery-head">
-    <h1 class="wordmark">Art</h1>
-    <p>{{intro}}</p>
+  <header class="index">
+    <h1><a class="wordmark" href="./">Art</a></h1>
+    <nav class="centuries" aria-label="Centuries">
+{{nav}}
+    </nav>
   </header>
 
-  <main>
-    <ol class="works">
-{{works}}
-    </ol>
+  <main class="rooms">
+{{rooms}}
   </main>
-
-  <footer class="gallery-foot">
-    <p>{{footer}}</p>
-  </footer>
 </body>
 </html>

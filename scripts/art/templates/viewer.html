@@ -35,7 +35,7 @@
   </div>
 
   <header class="bar bar-top">
-    <a class="wordmark" href="../">Art</a>
+    <a class="wordmark" href="../#{{slug}}">Art</a>
   </header>
 
   <div class="map" style="--ratio: {{ratio}}" aria-hidden="true">
@@ -55,12 +55,7 @@
         <span class="attribution">{{artist}}, {{year}}<span class="more">More</span></span>
       </summary>
       <dl>
-        <dt>Medium</dt><dd>{{medium}}</dd>
-        <dt>Size</dt><dd>{{size}}</dd>
-        <dt>Collection</dt><dd>{{collection}}</dd>
-        <dt>Number</dt><dd>{{accession}}</dd>
-        <dt>Image</dt><dd><a href="{{sourcePage}}" rel="noopener">{{credit}}</a></dd>
-        <dt>Scan</dt><dd>{{pixels}}</dd>
+{{details}}
       </dl>
     </details>
 

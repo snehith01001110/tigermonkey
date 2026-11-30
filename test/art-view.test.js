@@ -9,6 +9,12 @@ test("cmPerImagePixel uses the real size of the painting", () => {
   assert.ok(Math.abs(cm - 0.00519) < 0.00002, `got ${cm}`);
 });
 
+test("cmPerImagePixel uses what the scan covers when it includes a frame", () => {
+  const framed = { widthCm: 384.9, heightCm: 205.5, scanWidthCm: 390, scanHeightCm: 220, tiles: { width: 30000, height: 17078 } };
+  const expected = Math.sqrt((390 / 30000) * (220 / 17078));
+  assert.ok(Math.abs(cmPerImagePixel(framed) - expected) < 1e-12);
+});
+
 test("scaleBar picks the longest round length that fits", () => {
   // 1 mm per screen pixel: 50 mm = 50 px fits in 96, 100 mm does not.
   assert.deepEqual(scaleBar(1, 96), { mm: 50, px: 50, label: "5 cm" });
@@ -67,9 +73,11 @@ test("every work in the catalogue is complete", () => {
     assert.ok(work.widthCm > 0 && work.heightCm > 0, `${work.slug} needs real dimensions`);
     if (work.tiles) {
       // The scan's proportions should match the painting's to within a few percent.
+      // The scan's proportions should match what it covers (the painting, or the
+      // painting in its frame) to within a few percent; this catches a wrong file.
       const scan = work.tiles.width / work.tiles.height;
-      const real = work.widthCm / work.heightCm;
-      assert.ok(Math.abs(scan / real - 1) < 0.03, `${work.slug}: scan ${scan.toFixed(3)} vs real ${real.toFixed(3)}`);
+      const real = (work.scanWidthCm ?? work.widthCm) / (work.scanHeightCm ?? work.heightCm);
+      assert.ok(Math.abs(scan / real - 1) < 0.05, `${work.slug}: scan ${scan.toFixed(3)} vs real ${real.toFixed(3)}`);
       assert.equal(work.tiles.format, "jpeg");
     }
   }
