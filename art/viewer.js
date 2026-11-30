@@ -216,11 +216,12 @@ function geometry(z) {
 function clampCentre(x, y, z) {
   const g = geometry(z);
   const image = viewer.world.getItemAt(0).getBounds();
-  const axis = (value, start, length, before, after) =>
-    before + after >= length ? start + length / 2 : Math.min(start + length - after, Math.max(start + before, value));
+  const home = viewer.viewport.getHomeBounds().getCenter();
+  const axis = (value, start, length, before, after, rest) =>
+    before + after >= length ? rest : Math.min(start + length - after, Math.max(start + before, value));
   return {
-    x: axis(x, image.x, image.width, g.left, g.right),
-    y: axis(y, image.y, image.height, g.top, g.bottom),
+    x: axis(x, image.x, image.width, g.left, g.right, home.x),
+    y: axis(y, image.y, image.height, g.top, g.bottom, home.y),
   };
 }
 
@@ -239,6 +240,8 @@ function targetFor(u, v) {
 
 function startMotion() {
   if (motion.frame) return;
+  // The placeholder shows the resting view; it must not sit over a moving one.
+  retirePreview();
   const viewport = viewer.viewport;
   const centre = viewport.getCenter(true);
   const zoom = viewport.getZoom(true);
@@ -355,11 +358,9 @@ function goHome() {
 function zoomAt(factor, at) {
   const viewport = viewer.viewport;
   const home = viewport.getHomeZoom();
-  const zoom = Math.min(viewport.getMaxZoom(), Math.max(home, targetZoom() * factor));
-  if (zoom <= home * 1.01) {
-    goHome();
-    return;
-  }
+  let zoom = Math.min(viewport.getMaxZoom(), Math.max(home, targetZoom() * factor));
+  // Close to the whole painting, land on it exactly, on the same smooth spring.
+  if (zoom <= home * 1.01) zoom = home;
   followCursor = true;
   dismissHint();
   startMotion();
