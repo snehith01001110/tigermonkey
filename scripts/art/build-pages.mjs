@@ -49,36 +49,8 @@ for (const work of works) {
   previews.set(work.slug, { width, height });
 }
 
-// Gallery: rooms by century, hung chronologically.
-const ordered = [...works].sort((a, b) => yearOf(a) - yearOf(b) || a.artist.localeCompare(b.artist));
-const rooms = [];
-for (const work of ordered) {
-  const century = Math.floor(yearOf(work) / 100) + 1;
-  if (!rooms.length || rooms.at(-1).century !== century) rooms.push({ century, works: [] });
-  rooms.at(-1).works.push(work);
-}
-
-const roomNav = rooms
-  .map((room) => `      <a href="#c${room.century}">${(room.century - 1) * 100}s</a>`)
-  .join("\n");
-
-let shown = 0;
-const roomHtml = rooms
-  .map((room) => {
-    const start = (room.century - 1) * 100;
-    const items = room.works.map((work) => wallItem(work, shown++ < 4)).join("\n");
-    const n = room.works.length;
-    return `    <section class="room" id="c${room.century}" aria-labelledby="c${room.century}-title">
-      <header class="room-head">
-        <h2 id="c${room.century}-title">${capitalise(ordinalWord(room.century))} century</h2>
-        <p>${start}–${start + 99} · ${capitalise(numberWord(n))} ${n === 1 ? "work" : "works"}</p>
-      </header>
-      <ul class="wall">
-${items}
-      </ul>
-    </section>`;
-  })
-  .join("\n\n");
+// Gallery: one continuous wall, hung in the catalogue's order.
+const wall = works.map((work, index) => wallItem(work, index < 6)).join("\n");
 
 const count = numberWord(works.length);
 await writeFile(
@@ -86,24 +58,23 @@ await writeFile(
   fill(galleryTemplate, {
     description: `${capitalise(count)} paintings, close enough to see the brushstrokes.`,
     siteUrl,
-    ogImage: `${siteUrl}img/${ordered[0].slug}-1600.jpg`,
-    nav: roomNav,
-    rooms: roomHtml,
+    ogImage: `${siteUrl}img/${works[0].slug}-1600.jpg`,
+    wall,
     cssVersion: versions.cssVersion,
-  }, ["nav", "rooms"]),
+  }, ["wall"]),
 );
 
 /** One painting on the wall: hung at the row's height, keeping its proportions. */
 function wallItem(work, eager) {
   const preview = previews.get(work.slug);
   const ratio = work.tiles.width / work.tiles.height;
-  // Rows are 280 px tall (210 on tablets, 128 on phones) and stretch up to 1.4× (2.8× on phones).
+  // Rows are 340 px tall (240 on tablets, 150 on phones) and stretch up to 1.35× (2.6× on phones).
   const size = (rowHeight, stretch = 1.4) => Math.ceil(ratio * rowHeight * stretch);
-  return `        <li id="${work.slug}" style="--r: ${ratio.toFixed(4)}">
+  return `      <li id="${work.slug}" style="--r: ${ratio.toFixed(4)}">
           <a href="${work.slug}/">
             <img src="img/${work.slug}-800.jpg"
                  srcset="img/${work.slug}-800.jpg 800w, img/${work.slug}-1600.jpg 1600w"
-                 sizes="(max-width: 640px) ${size(128, 2.8)}px, (max-width: 1000px) ${size(210)}px, ${size(280)}px"
+                 sizes="(max-width: 640px) ${size(150, 2.6)}px, (max-width: 1000px) ${size(240)}px, ${size(340)}px"
                  width="${preview.width}" height="${preview.height}"
                  alt="${escape(work.title)} by ${escape(work.artist)}"
                  ${eager ? "" : 'loading="lazy" '}decoding="async">
@@ -195,18 +166,6 @@ function describePixels({ width, height }) {
 
 function numberWord(n) {
   return ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"][n] ?? String(n);
-}
-
-/** The first four-digit year in a date such as "c. 1474–78". */
-function yearOf(work) {
-  const match = /\d{4}/.exec(work.year);
-  if (!match) throw new Error(`${work.slug}: no year in "${work.year}"`);
-  return Number(match[0]);
-}
-
-function ordinalWord(n) {
-  const words = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth", "twenty-first"];
-  return words[n] ?? `${n}th`;
 }
 
 function fingerprint(content) {

@@ -29,125 +29,6 @@
       }
     },
     {
-      "slug": "the-starry-night",
-      "title": "The Starry Night",
-      "artist": "Vincent van Gogh",
-      "year": "1889",
-      "medium": "Oil on canvas",
-      "heightCm": 73.7,
-      "widthCm": 92.1,
-      "collection": "The Museum of Modern Art, New York",
-      "accession": "472.1941",
-      "credit": "Google Arts & Culture, via Wikimedia Commons",
-      "source": {
-        "page": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
-        "sha1": "b3e5f8291b4137ff50ba876c84a1f7248186104a"
-      },
-      "tiles": {
-        "width": 44567,
-        "height": 35291,
-        "tileSize": 1024,
-        "overlap": 1,
-        "format": "jpeg"
-      }
-    },
-    {
-      "slug": "the-ambassadors",
-      "title": "The Ambassadors",
-      "artist": "Hans Holbein the Younger",
-      "year": "1533",
-      "medium": "Oil on oak",
-      "heightCm": 207,
-      "widthCm": 209.5,
-      "collection": "The National Gallery, London",
-      "accession": "NG1314",
-      "credit": "Google Arts & Culture, via Wikimedia Commons",
-      "source": {
-        "page": "https://commons.wikimedia.org/wiki/File:Hans_Holbein_the_Younger_-_The_Ambassadors_-_Google_Art_Project.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Hans_Holbein_the_Younger_-_The_Ambassadors_-_Google_Art_Project.jpg",
-        "sha1": "c463f18bf032dc41837d789f16462ed36abad570"
-      },
-      "tiles": {
-        "width": 30000,
-        "height": 29560,
-        "tileSize": 1024,
-        "overlap": 1,
-        "format": "jpeg"
-      }
-    },
-    {
-      "slug": "las-meninas",
-      "title": "Las Meninas",
-      "artist": "Diego Velázquez",
-      "year": "1656",
-      "medium": "Oil on canvas",
-      "heightCm": 318,
-      "widthCm": 276,
-      "collection": "Museo Nacional del Prado, Madrid",
-      "accession": "P001174",
-      "credit": "Museo del Prado in Google Earth, via Wikimedia Commons",
-      "source": {
-        "page": "https://commons.wikimedia.org/wiki/File:Las_Meninas,_by_Diego_Vel%C3%A1zquez,_from_Prado_in_Google_Earth.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/3/31/Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg",
-        "sha1": "5ae2431dd56805c8f637819a63c7a36cda0c30bf"
-      },
-      "tiles": {
-        "width": 26065,
-        "height": 30000,
-        "tileSize": 1024,
-        "overlap": 1,
-        "format": "jpeg"
-      }
-    },
-    {
-      "slug": "the-tower-of-babel",
-      "title": "The Tower of Babel",
-      "artist": "Pieter Bruegel the Elder",
-      "year": "1563",
-      "medium": "Oil on oak",
-      "heightCm": 114.4,
-      "widthCm": 155.5,
-      "collection": "Kunsthistorisches Museum, Vienna",
-      "accession": "GG 1026",
-      "credit": "Google Arts & Culture, via Wikimedia Commons",
-      "source": {
-        "page": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_(Vienna)_-_Google_Art_Project.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_%28Vienna%29_-_Google_Art_Project.jpg",
-        "sha1": "65cf940838b0864a7138452169e3bba6d51638b7"
-      },
-      "tiles": {
-        "width": 30000,
-        "height": 21952,
-        "tileSize": 1024,
-        "overlap": 1,
-        "format": "jpeg"
-      }
-    },
-    {
-      "slug": "the-birth-of-venus",
-      "title": "The Birth of Venus",
-      "artist": "Sandro Botticelli",
-      "year": "c. 1485",
-      "medium": "Tempera on canvas",
-      "heightCm": 172.5,
-      "widthCm": 278.5,
-      "collection": "Gallerie degli Uffizi, Florence",
-      "credit": "Google Arts & Culture, via Wikimedia Commons",
-      "source": {
-        "page": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg",
-        "sha1": "cbd8e9c7cc4ec1d5606b359d9da1f6d9833b924a"
-      },
-      "tiles": {
-        "width": 30000,
-        "height": 18840,
-        "tileSize": 1024,
-        "overlap": 1,
-        "format": "jpeg"
-      }
-    },
-    {
       "slug": "girl-with-a-pearl-earring",
       "title": "Girl with a Pearl Earring",
       "artist": "Johannes Vermeer",
@@ -166,55 +47,6 @@
       "tiles": {
         "width": 12285,
         "height": 14550,
-        "tileSize": 1024,
-        "overlap": 1,
-        "format": "jpeg"
-      }
-    },
-    {
-      "slug": "a-sunday-on-la-grande-jatte",
-      "title": "A Sunday on La Grande Jatte",
-      "artist": "Georges Seurat",
-      "year": "1884–86",
-      "medium": "Oil on canvas",
-      "heightCm": 207.5,
-      "widthCm": 308.1,
-      "collection": "The Art Institute of Chicago",
-      "accession": "1926.224",
-      "credit": "Google Arts & Culture, via Wikimedia Commons",
-      "source": {
-        "page": "https://commons.wikimedia.org/wiki/File:Georges_Seurat_-_A_Sunday_on_La_Grande_Jatte_--_1884_-_Google_Art_Project.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Georges_Seurat_-_A_Sunday_on_La_Grande_Jatte_--_1884_-_Google_Art_Project.jpg",
-        "sha1": "da659d7177a8d6d365c0bb980e5f30b15d75717a"
-      },
-      "tiles": {
-        "width": 30000,
-        "height": 19970,
-        "tileSize": 1024,
-        "overlap": 1,
-        "format": "jpeg"
-      }
-    },
-    {
-      "slug": "the-great-wave",
-      "title": "The Great Wave off Kanagawa",
-      "artist": "Katsushika Hokusai",
-      "year": "c. 1830–32",
-      "medium": "Woodblock print; ink and colour on paper",
-      "heightCm": 25.7,
-      "widthCm": 37.9,
-      "collection": "The Metropolitan Museum of Art, New York",
-      "accession": "JP1847",
-      "credit": "The Metropolitan Museum of Art",
-      "source": {
-        "page": "https://www.metmuseum.org/art/collection/search/45434",
-        "url": "https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg",
-        "sha1": "88cc5b48d09f7f81bad425206dc76a47084aaf99"
-      },
-      "quality": 90,
-      "tiles": {
-        "width": 3859,
-        "height": 2594,
         "tileSize": 1024,
         "overlap": 1,
         "format": "jpeg"
@@ -247,25 +79,120 @@
       }
     },
     {
-      "slug": "the-kiss",
-      "title": "The Kiss",
-      "artist": "Gustav Klimt",
-      "year": "1907–08",
-      "medium": "Oil and gold leaf on canvas",
-      "heightCm": 180,
-      "widthCm": 180,
-      "collection": "Belvedere, Vienna",
-      "accession": "912",
+      "slug": "the-starry-night",
+      "title": "The Starry Night",
+      "artist": "Vincent van Gogh",
+      "year": "1889",
+      "medium": "Oil on canvas",
+      "heightCm": 73.7,
+      "widthCm": 92.1,
+      "collection": "The Museum of Modern Art, New York",
+      "accession": "472.1941",
       "credit": "Google Arts & Culture, via Wikimedia Commons",
       "source": {
-        "page": "https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
-        "sha1": "a944e309232d18fa1515dea297d994756b899d65"
+        "page": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+        "sha1": "b3e5f8291b4137ff50ba876c84a1f7248186104a"
+      },
+      "tiles": {
+        "width": 44567,
+        "height": 35291,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-scream",
+      "title": "The Scream",
+      "artist": "Edvard Munch",
+      "year": "1893",
+      "medium": "Tempera and crayon on cardboard",
+      "heightCm": 91,
+      "widthCm": 73.5,
+      "collection": "National Museum, Oslo",
+      "accession": "NG.M.00939",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_The_Scream_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/86/Edvard_Munch_-_The_Scream_-_Google_Art_Project.jpg",
+        "sha1": "50da9216dd9ae278ecfe684721b329d7f5882eae"
       },
       "quality": 88,
       "tiles": {
-        "width": 7376,
-        "height": 7401,
+        "width": 6232,
+        "height": 7880,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-birth-of-venus",
+      "title": "The Birth of Venus",
+      "artist": "Sandro Botticelli",
+      "year": "c. 1485",
+      "medium": "Tempera on canvas",
+      "heightCm": 172.5,
+      "widthCm": 278.5,
+      "collection": "Gallerie degli Uffizi, Florence",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project.jpg",
+        "sha1": "cbd8e9c7cc4ec1d5606b359d9da1f6d9833b924a"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 18840,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-ambassadors",
+      "title": "The Ambassadors",
+      "artist": "Hans Holbein the Younger",
+      "year": "1533",
+      "medium": "Oil on oak",
+      "heightCm": 207,
+      "widthCm": 209.5,
+      "collection": "The National Gallery, London",
+      "accession": "NG1314",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Hans_Holbein_the_Younger_-_The_Ambassadors_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Hans_Holbein_the_Younger_-_The_Ambassadors_-_Google_Art_Project.jpg",
+        "sha1": "c463f18bf032dc41837d789f16462ed36abad570"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 29560,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "a-sunday-on-la-grande-jatte",
+      "title": "A Sunday on La Grande Jatte",
+      "artist": "Georges Seurat",
+      "year": "1884–86",
+      "medium": "Oil on canvas",
+      "heightCm": 207.5,
+      "widthCm": 308.1,
+      "collection": "The Art Institute of Chicago",
+      "accession": "1926.224",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Georges_Seurat_-_A_Sunday_on_La_Grande_Jatte_--_1884_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Georges_Seurat_-_A_Sunday_on_La_Grande_Jatte_--_1884_-_Google_Art_Project.jpg",
+        "sha1": "da659d7177a8d6d365c0bb980e5f30b15d75717a"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 19970,
         "tileSize": 1024,
         "overlap": 1,
         "format": "jpeg"
@@ -296,6 +223,55 @@
       }
     },
     {
+      "slug": "the-great-wave",
+      "title": "The Great Wave off Kanagawa",
+      "artist": "Katsushika Hokusai",
+      "year": "c. 1830–32",
+      "medium": "Woodblock print; ink and colour on paper",
+      "heightCm": 25.7,
+      "widthCm": 37.9,
+      "collection": "The Metropolitan Museum of Art, New York",
+      "accession": "JP1847",
+      "credit": "The Metropolitan Museum of Art",
+      "source": {
+        "page": "https://www.metmuseum.org/art/collection/search/45434",
+        "url": "https://images.metmuseum.org/CRDImages/as/original/DP130155.jpg",
+        "sha1": "88cc5b48d09f7f81bad425206dc76a47084aaf99"
+      },
+      "quality": 90,
+      "tiles": {
+        "width": 3859,
+        "height": 2594,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "las-meninas",
+      "title": "Las Meninas",
+      "artist": "Diego Velázquez",
+      "year": "1656",
+      "medium": "Oil on canvas",
+      "heightCm": 318,
+      "widthCm": 276,
+      "collection": "Museo Nacional del Prado, Madrid",
+      "accession": "P001174",
+      "credit": "Museo del Prado in Google Earth, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Las_Meninas,_by_Diego_Vel%C3%A1zquez,_from_Prado_in_Google_Earth.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/3/31/Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg",
+        "sha1": "5ae2431dd56805c8f637819a63c7a36cda0c30bf"
+      },
+      "tiles": {
+        "width": 26065,
+        "height": 30000,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
       "slug": "the-bedroom",
       "title": "The Bedroom",
       "artist": "Vincent van Gogh",
@@ -320,25 +296,49 @@
       }
     },
     {
-      "slug": "the-scream",
-      "title": "The Scream",
-      "artist": "Edvard Munch",
-      "year": "1893",
-      "medium": "Tempera and crayon on cardboard",
-      "heightCm": 91,
-      "widthCm": 73.5,
-      "collection": "National Museum, Oslo",
-      "accession": "NG.M.00939",
+      "slug": "the-kiss",
+      "title": "The Kiss",
+      "artist": "Gustav Klimt",
+      "year": "1907–08",
+      "medium": "Oil and gold leaf on canvas",
+      "heightCm": 180,
+      "widthCm": 180,
+      "collection": "Belvedere, Vienna",
+      "accession": "912",
       "credit": "Google Arts & Culture, via Wikimedia Commons",
       "source": {
-        "page": "https://commons.wikimedia.org/wiki/File:Edvard_Munch_-_The_Scream_-_Google_Art_Project.jpg",
-        "url": "https://upload.wikimedia.org/wikipedia/commons/8/86/Edvard_Munch_-_The_Scream_-_Google_Art_Project.jpg",
-        "sha1": "50da9216dd9ae278ecfe684721b329d7f5882eae"
+        "page": "https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
+        "sha1": "a944e309232d18fa1515dea297d994756b899d65"
       },
       "quality": 88,
       "tiles": {
-        "width": 6232,
-        "height": 7880,
+        "width": 7376,
+        "height": 7401,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-tower-of-babel",
+      "title": "The Tower of Babel",
+      "artist": "Pieter Bruegel the Elder",
+      "year": "1563",
+      "medium": "Oil on oak",
+      "heightCm": 114.4,
+      "widthCm": 155.5,
+      "collection": "Kunsthistorisches Museum, Vienna",
+      "accession": "GG 1026",
+      "credit": "Google Arts & Culture, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_(Vienna)_-_Google_Art_Project.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_%28Vienna%29_-_Google_Art_Project.jpg",
+        "sha1": "65cf940838b0864a7138452169e3bba6d51638b7"
+      },
+      "tiles": {
+        "width": 30000,
+        "height": 21952,
         "tileSize": 1024,
         "overlap": 1,
         "format": "jpeg"
