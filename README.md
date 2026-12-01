@@ -120,3 +120,23 @@ npm run smoke:art               # check tiles, CORS, and cache headers on the li
 ```
 
 Tiles are cached for a year, so a re-tiled work should go out under a new `tileVersion`.
+
+### Daily game
+
+`/art/daily/` is Fleck, a daily game: one painting a day, and five fragments of it to find, each closer than
+the last. The first looks are found on the whole painting; the deeper ones inside the previous fragment, so the
+game dives into one spot. Scores are real distances on the canvas.
+
+- `art/lib/daily.js`: the pure rules (puzzle numbers, scoring, share text, streaks, tile maths), tested in
+  `test/art-daily.test.js`.
+- `art/daily.js`: the page. Progress is kept in `localStorage`; nothing is sent to a server.
+- `art/daily/puzzles.json`: the schedule. Puzzle 1 is 2026-11-30, and a new one starts at the player's local
+  midnight. It wraps if it runs out, so extend it well before then:
+
+```bash
+npm run art:daily -- --days 240 --sheets /tmp/fleck   # append days; a contact sheet per new day to review
+npm run art:pages                                     # put the schedule into the page
+```
+
+Existing days are never changed (`--rebuild` regenerates all of them; only before launch). Adding a work to the
+rotation means adding its slug to `ORDER` in `scripts/art/build-daily.mjs`.

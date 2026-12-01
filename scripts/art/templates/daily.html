@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#11100f">
+  <meta name="art-tiles" content="{{tileOrigin}}">
+  <title>{{gameName}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{pageUrl}}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{gameName}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:url" content="{{pageUrl}}">
+  <meta property="og:image" content="{{ogImage}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  {{preconnect}}
+  <link rel="preload" href="../fonts/eb-garamond-roman.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/eb-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../art.css?v={{cssVersion}}">
+  <script src="../vendor/openseadragon.min.js?v={{osdVersion}}" defer></script>
+  <script type="module" src="../daily.js?v={{dailyVersion}}"></script>
+</head>
+<body class="viewer daily">
+  <main id="stage" class="stage" aria-label="The painting. Tap where the fragment is."></main>
+
+  <div class="preview" hidden><img alt="" decoding="async"></div>
+
+  <svg class="marks" aria-hidden="true">
+    <g class="answer" hidden>
+      <line class="hair"></line>
+      <circle class="truth"></circle>
+    </g>
+    <g class="guess" hidden>
+      <circle class="tap" r="13"></circle>
+      <circle class="tap-dot" r="1.25"></circle>
+      <circle class="lock" r="18"></circle>
+    </g>
+  </svg>
+  <span class="mark-label" aria-hidden="true" hidden></span>
+
+  <aside class="side">
+    <div class="loupe"><canvas width="1" height="1"></canvas></div>
+    <p class="ask" hidden>Where is this?</p>
+    <section class="result" hidden>
+      <p class="result-total"><span class="total-number"></span><span class="total-of">/500</span></p>
+      <p class="result-rings" aria-hidden="true"></p>
+      <p class="result-lengths"></p>
+      <p class="result-streak" hidden></p>
+      <p class="result-actions">
+        <button class="share" type="button">Share</button>
+        <a class="explore" href="../">Explore</a>
+      </p>
+      <textarea class="share-text" readonly rows="4" hidden aria-label="Your result, to copy"></textarea>
+      <p class="result-next"></p>
+    </section>
+  </aside>
+
+  <header class="bar bar-top">
+    <a class="wordmark" href="../">Art</a>
+    <span class="wordmark number"></span>
+  </header>
+
+  <footer class="bar bar-bottom">
+    <div class="work-label">
+      <cite class="work-title"></cite>
+      <span class="attribution"></span>
+    </div>
+    <div class="tally" aria-hidden="true">
+      <span class="pips"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="running"></span>
+    </div>
+  </footer>
+
+  <p id="announce" class="visually-hidden" role="status"></p>
+  <p id="status" class="status" hidden></p>
+  <noscript><p class="status">This game needs JavaScript.</p></noscript>
+
+  <script type="application/json" id="daily-data">{{dailyJson}}</script>
+</body>
+</html>

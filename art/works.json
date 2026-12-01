@@ -62,6 +62,12 @@
       "widthCm": 384.9,
       "scanHeightCm": 220,
       "scanWidthCm": 390,
+      "paint": [
+        190,
+        290,
+        29600,
+        16510
+      ],
       "collection": "Museo Nacional del Prado, Madrid",
       "accession": "P002823",
       "credit": "Museo del Prado in Google Earth, via Wikimedia Commons",

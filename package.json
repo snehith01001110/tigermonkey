@@ -13,6 +13,7 @@
     "deploy:api": "wrangler deploy",
     "art:tiles": "node scripts/art/build-tiles.mjs",
     "art:pages": "node scripts/art/build-pages.mjs",
+    "art:daily": "node scripts/art/build-daily.mjs",
     "art:deploy-tiles": "wrangler deploy -c art-tiles/wrangler.jsonc",
     "smoke:art": "node scripts/smoke-art-tiles.mjs"
   },

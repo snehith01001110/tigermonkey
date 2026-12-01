@@ -25,13 +25,9 @@ if (skipped.length) console.log(`Skipping (no tiles yet): ${skipped.join(", ")}`
 
 // Fingerprint the stylesheet and scripts so a changed file always gets a new
 // address: browsers can then never pair a new page with an old cached file.
-const viewHelpers = await readFile(join(artDir, "lib", "view.js"));
-const viewerPath = join(artDir, "viewer.js");
-const viewerSource = (await readFile(viewerPath, "utf8")).replace(
-  /from "\.\/lib\/view\.js(\?v=[0-9a-f]+)?"/,
-  `from "./lib/view.js?v=${fingerprint(viewHelpers)}"`,
-);
-await writeFile(viewerPath, viewerSource);
+// The helpers in lib/ import nothing, so stamping their importers is enough.
+const viewerSource = await stampImports(join(artDir, "viewer.js"));
+const dailySource = await stampImports(join(artDir, "daily.js"));
 const versions = {
   cssVersion: fingerprint(await readFile(join(artDir, "art.css"))),
   jsVersion: fingerprint(viewerSource),
@@ -39,6 +35,7 @@ const versions = {
 };
 
 const galleryTemplate = await readFile(join(templateDir, "gallery.html"), "utf8");
+const dailyTemplate = await readFile(join(templateDir, "daily.html"), "utf8");
 const viewerTemplate = await readFile(join(templateDir, "viewer.html"), "utf8");
 const siteUrl = catalogue.siteUrl.replace(/\/?$/, "/");
 const tileOrigin = catalogue.tileOrigin.replace(/\/$/, "");
@@ -137,7 +134,61 @@ for (const [index, work] of works.entries()) {
   await writeFile(join(artDir, work.slug, "index.html"), html);
 }
 
-console.log(`Wrote art/index.html and ${works.length} viewer pages.`);
+// The daily game: every work it can need and the whole schedule go inline,
+// so the page picks today's puzzle without waiting on another request.
+const schedule = JSON.parse(await readFile(join(artDir, "daily", "puzzles.json"), "utf8"));
+const dailyWorks = {};
+for (const day of schedule.days) {
+  const work = works.find((candidate) => candidate.slug === day.slug);
+  if (!work) throw new Error(`The daily schedule uses ${day.slug}, which has no tiles`);
+  dailyWorks[work.slug] = {
+    title: work.title,
+    artist: work.artist,
+    year: work.year,
+    widthCm: work.widthCm,
+    heightCm: work.heightCm,
+    scanWidthCm: work.scanWidthCm,
+    scanHeightCm: work.scanHeightCm,
+    tiles: work.tiles,
+  };
+}
+const dailyUrl = `${siteUrl}daily/`;
+await writeFile(
+  join(artDir, "daily", "index.html"),
+  fill(dailyTemplate, {
+    gameName: "Fleck",
+    description: "One painting a day. Find five fragments of it, each closer than the last.",
+    pageUrl: dailyUrl,
+    ogImage: `${siteUrl}img/the-starry-night-1600.jpg`,
+    tileOrigin,
+    preconnect: tileOrigin ? `<link rel="preconnect" href="${escape(tileOrigin)}" crossorigin>` : "",
+    cssVersion: versions.cssVersion,
+    osdVersion: versions.osdVersion,
+    dailyVersion: fingerprint(dailySource),
+    dailyJson: JSON.stringify({
+      pageUrl: dailyUrl,
+      tileVersion: catalogue.tileVersion,
+      epoch: schedule.epoch,
+      scoring: schedule.scoring,
+      days: schedule.days,
+      works: dailyWorks,
+    }).replace(/</g, "\\u003c"),
+  }, ["preconnect", "dailyJson"]),
+);
+
+console.log(`Wrote art/index.html, ${works.length} viewer pages and the daily game (${schedule.days.length} days).`);
+
+/** Point a script's imports of ./lib/*.js at their current fingerprints. */
+async function stampImports(path) {
+  const source = await readFile(path, "utf8");
+  const helpers = new Map();
+  for (const [, name] of source.matchAll(/from "\.\/lib\/([\w-]+)\.js(?:\?v=[0-9a-f]+)?"/g)) {
+    helpers.set(name, fingerprint(await readFile(join(artDir, "lib", `${name}.js`))));
+  }
+  const stamped = source.replace(/from "\.\/lib\/([\w-]+)\.js(\?v=[0-9a-f]+)?"/g, (match, name) => `from "./lib/${name}.js?v=${helpers.get(name)}"`);
+  if (stamped !== source) await writeFile(path, stamped);
+  return stamped;
+}
 
 function fill(template, values, raw = []) {
   return template.replace(/\{\{(\w+)\}\}/g, (match, key) => {
