@@ -37,6 +37,8 @@ const resultEl = document.querySelector(".result");
 const answerMark = document.querySelector(".marks .answer");
 const guessMark = document.querySelector(".marks .guess");
 const markLabel = document.querySelector(".mark-label");
+const markDistance = markLabel.querySelector(".mark-distance");
+const markPoints = markLabel.querySelector(".mark-points");
 const pips = [...document.querySelectorAll(".pips i")];
 const running = document.querySelector(".running");
 const announce = document.getElementById("announce");
@@ -46,9 +48,17 @@ const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // The most a board or answer is magnified: past this the scan's own pixels show.
 const MAX_MAGNIFICATION = 1.5;
-const PAUSE_BEFORE_DIVE = reduceMotion ? 300 : 1000;
-const DIVE = reduceMotion ? 200 : 1500;
-const HOLD_AFTER_DIVE = 700;
+// The reveal: the hairline runs from the tap to the answer, the answer lands,
+// a pause to take it in, then the camera flies into the fragment.
+const DRAW = reduceMotion ? 0 : 500;
+const PAUSE_BEFORE_DIVE = reduceMotion ? 600 : 1100;
+const DIVE = reduceMotion ? 0 : 1700;
+const HOLD_AFTER_DIVE = reduceMotion ? 300 : 350;
+const FLY_OUT = 1400;
+
+// While testing: each load deals a random painting instead of today's, and
+// nothing is saved. Set to false before release so everyone plays the same one.
+const SHUFFLE = true;
 
 // ------------------------------------------------------------ which puzzle
 
@@ -57,9 +67,24 @@ const onDevMachine = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname
 const todayNumber = () => dayNumber(localDate(new Date()), data.epoch);
 let today = todayNumber();
 const asked = Number(params.get("n"));
+const shuffled = SHUFFLE && !params.has("n");
 // Past puzzles can be played from a shared link; future ones only on a development machine.
-const archived = Number.isInteger(asked) && asked >= 1 && (asked <= today || onDevMachine) && asked !== today;
-const n = archived ? asked : Math.max(1, today);
+const archived = !shuffled && Number.isInteger(asked) && asked >= 1 && (asked <= today || onDevMachine) && asked !== today;
+const n = shuffled ? shuffleDay() : archived ? asked : Math.max(1, today);
+
+/** A random day, never the same painting twice in a row. */
+function shuffleDay() {
+  let last = null;
+  try {
+    last = sessionStorage.getItem("art-daily-last");
+  } catch {}
+  const choices = data.days.map((_, i) => i + 1).filter((day) => data.days[day - 1].slug !== last);
+  const pick = choices[Math.floor(Math.random() * choices.length)] ?? 1;
+  try {
+    sessionStorage.setItem("art-daily-last", data.days[pick - 1].slug);
+  } catch {}
+  return pick;
+}
 const puzzle = puzzleFor(data.days, n);
 const work = data.works[puzzle.slug];
 const looks = resolveLooks(puzzle, work.tiles);
@@ -74,7 +99,7 @@ document.title = `${GAME_NAME} ${n}`;
 // ------------------------------------------------------------ saved progress
 
 const STORE = "art-daily";
-const store = load();
+const store = shuffled ? { results: {} } : load();
 const result = (store.results[n] ??= { taps: [], d: [], points: [] });
 let index = Math.min(result.points.length, LOOKS);
 
@@ -87,6 +112,7 @@ function load() {
 }
 
 function save() {
+  if (shuffled) return;
   try {
     localStorage.setItem(STORE, JSON.stringify(store));
   } catch {}
@@ -126,10 +152,97 @@ function setClip(rect) {
   if (item) item.setClip(rect ? new OpenSeadragon.Rect(rect.x, rect.y, rect.w, rect.h) : null);
 }
 
-/** Frame a rectangle of the painting in the space left beside the ring. */
-function frame(rect, immediately = false) {
+let flight = 0;
+
+/**
+ * Frame a rectangle of the painting in the space left beside the ring, at
+ * once or in a flight of `ms`. Resolves when the camera arrives or is
+ * redirected.
+ */
+function frame(rect, immediately = false, ms = FLY_OUT) {
   target = rect;
-  if (!viewer.world.getItemCount()) return;
+  flight += 1;
+  if (!viewer.world.getItemCount()) return Promise.resolve();
+  const bounds = viewportBounds(rect);
+  if (immediately || reduceMotion || !ms) {
+    viewer.viewport.fitBounds(bounds, true);
+    return Promise.resolve();
+  }
+  return fly(bounds, ms, flight);
+}
+
+/**
+ * Fly the camera as one smooth zoom about the single point that stays put,
+ * so a dive visibly pours into its target instead of swinging past it.
+ */
+function fly(to, ms, token) {
+  const viewport = viewer.viewport;
+  const from = viewport.getBounds(true);
+  const aspect = to.width / to.height;
+  const c0 = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const c1 = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+  const w0 = from.width;
+  const w1 = to.width;
+  // The fixed point sits at u (in screen widths from the centre) in both views.
+  const u = Math.abs(Math.log(w1 / w0)) > 0.01 ? { x: (c0.x - c1.x) / (w1 - w0), y: (c0.y - c1.y) / (w1 - w0) } : null;
+  const start = performance.now();
+  return new Promise((resolve) => {
+    const step = (now) => {
+      if (token !== flight) return resolve();
+      const t = Math.min(1, (now - start) / ms);
+      const e = easeInOut(t);
+      const w = w0 * (w1 / w0) ** e;
+      const c = u
+        ? { x: c0.x + (w0 - w) * u.x, y: c0.y + (w0 - w) * u.y }
+        : { x: c0.x + (c1.x - c0.x) * e, y: c0.y + (c1.y - c0.y) * e };
+      viewport.fitBounds(new OpenSeadragon.Rect(c.x - w / 2, c.y - w / aspect / 2, w, w / aspect), true);
+      if (t < 1) requestAnimationFrame(step);
+      else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeOut = (t) => 1 - (1 - t) ** 3;
+
+/** Run fn(progress) every frame for ms; stops early once alive() is false. */
+function tween(ms, fn, alive = () => true) {
+  return new Promise((resolve) => {
+    if (!ms) {
+      fn(1);
+      return resolve();
+    }
+    const start = performance.now();
+    const step = (now) => {
+      if (!alive()) return resolve();
+      const t = Math.min(1, (now - start) / ms);
+      fn(t);
+      if (t < 1) requestAnimationFrame(step);
+      else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Count a number up in an element. */
+function countUp(element, from, to, ms, format = String) {
+  const token = (element.countToken = (element.countToken ?? 0) + 1);
+  return tween(reduceMotion ? 0 : ms, (t) => {
+    element.textContent = format(Math.round(from + (to - from) * easeOut(t)));
+  }, () => element.countToken === token);
+}
+
+function buzz(pattern) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {}
+}
+
+/** The rectangle in viewport coordinates, magnified no more than the cap, widened to the screen's shape. */
+function viewportBounds(rect) {
   const m = insets();
   const innerW = Math.max(1, innerWidth - m.left - m.right);
   const innerH = Math.max(1, innerHeight - m.top - m.bottom);
@@ -142,7 +255,13 @@ function frame(rect, immediately = false) {
     w *= grow;
     h *= grow;
   }
-  viewer.viewport.fitBounds(viewer.viewport.imageToViewportRectangle(x, y, w, h), immediately || reduceMotion);
+  const r = viewer.viewport.imageToViewportRectangle(x, y, w, h);
+  const aspect = innerW / innerH;
+  let bw = r.width;
+  let bh = r.height;
+  if (bw / bh > aspect) bh = bw / aspect;
+  else bw = bh * aspect;
+  return new OpenSeadragon.Rect(r.x + r.width / 2 - bw / 2, r.y + r.height / 2 - bh / 2, bw, bh);
 }
 
 function createTileSource() {
@@ -340,6 +459,7 @@ function prefetch(look) {
 let marker = null; // the player's tap, in image pixels
 let answer = null; // the fragment just revealed
 let answerText = "";
+let drawn = 1; // how far the hairline has run from the tap to the answer
 
 function toScreen(x, y) {
   return viewer.viewport.imageToViewerElementCoordinates(new OpenSeadragon.Point(x, y));
@@ -360,34 +480,41 @@ function drawMarks() {
   if (!answer) return;
   const centre = toScreen(answer.x, answer.y);
   const radius = Math.max(5, toScreen(answer.x + answer.s / 2, answer.y).x - centre.x);
-  const truth = answerMark.querySelector(".truth");
-  truth.setAttribute("cx", centre.x.toFixed(1));
-  truth.setAttribute("cy", centre.y.toFixed(1));
-  truth.setAttribute("r", radius.toFixed(1));
+  for (const circle of answerMark.querySelectorAll("circle")) {
+    circle.setAttribute("cx", centre.x.toFixed(1));
+    circle.setAttribute("cy", centre.y.toFixed(1));
+    circle.setAttribute("r", (circle.classList.contains("ripple") ? Math.max(radius, 16) : radius).toFixed(1));
+  }
   const hair = answerMark.querySelector(".hair");
   let labelAt = { x: centre.x, y: centre.y - radius - 14 };
   if (marker) {
     const tap = toScreen(marker.x, marker.y);
-    const dx = tap.x - centre.x;
-    const dy = tap.y - centre.y;
+    const dx = centre.x - tap.x;
+    const dy = centre.y - tap.y;
     const length = Math.hypot(dx, dy);
-    if (length > radius + 14) {
-      // From the ring's edge to just short of the tap's ring.
+    if (length > radius + 14 && drawn > 0) {
+      // Runs out from the tap's ring towards the answer's edge.
       const ux = dx / length;
       const uy = dy / length;
-      hair.setAttribute("x1", (centre.x + ux * radius).toFixed(1));
-      hair.setAttribute("y1", (centre.y + uy * radius).toFixed(1));
-      hair.setAttribute("x2", (tap.x - ux * 13).toFixed(1));
-      hair.setAttribute("y2", (tap.y - uy * 13).toFixed(1));
+      const run = (length - 13 - radius) * drawn;
+      hair.setAttribute("x1", (tap.x + ux * 13).toFixed(1));
+      hair.setAttribute("y1", (tap.y + uy * 13).toFixed(1));
+      hair.setAttribute("x2", (tap.x + ux * (13 + run)).toFixed(1));
+      hair.setAttribute("y2", (tap.y + uy * (13 + run)).toFixed(1));
       hair.removeAttribute("hidden");
-      labelAt = { x: (centre.x + tap.x) / 2, y: (centre.y + tap.y) / 2 - 16 };
+      const gap = length - 13 - radius;
+      const half = markLabel.offsetWidth / 2 || 40;
+      // On the line when it is long enough, else just beyond the tap, away from the answer.
+      labelAt = gap > half * 2 + 40
+        ? { x: tap.x + ux * (13 + gap / 2), y: tap.y + uy * (13 + gap / 2) - 16 }
+        : { x: tap.x - ux * (22 + half * Math.abs(ux)), y: tap.y - uy * 26 };
     } else {
       hair.setAttribute("hidden", "");
     }
   } else {
     hair.setAttribute("hidden", "");
   }
-  markLabel.textContent = answerText;
+  markDistance.textContent = answerText;
   markLabel.style.translate = `${labelAt.x.toFixed(1)}px ${labelAt.y.toFixed(1)}px`;
 }
 
@@ -395,7 +522,8 @@ function drawMarks() {
 
 let phase = "loading"; // place → lock → reveal → … → done
 let lockTimer = 0;
-let revealTimers = [];
+let revealToken = 0;
+let answerToken = 0;
 let pressing = false;
 
 function placeAt(event) {
@@ -419,7 +547,15 @@ stage.addEventListener("pointerdown", (event) => {
   pressing = true;
   cancelLock();
   placeAt(event);
+  restart(guessMark, "is-placed");
 });
+
+/** Replay a CSS animation tied to a class. */
+function restart(element, name) {
+  element.classList.remove(name);
+  void element.getBoundingClientRect();
+  element.classList.add(name);
+}
 
 stage.addEventListener("pointermove", (event) => {
   if (pressing) placeAt(event);
@@ -468,35 +604,67 @@ function commit() {
   if (phase !== "lock" || !marker) return;
   phase = "reveal";
   guessMark.classList.remove("is-locking");
+  guessMark.classList.add("is-locked");
+  buzz(10);
   const look = looks[index];
   const { distance, points } = scoreLook(marker, look, data.scoring);
-  if (result.onDay === undefined) result.onDay = !archived && n === todayNumber();
+  if (result.onDay === undefined) result.onDay = !archived && !shuffled && n === todayNumber();
   result.taps.push([Math.round(marker.x), Math.round(marker.y)]);
   result.d.push(Math.round(distance));
   result.points.push(points);
   save();
   hideAsk();
+  answerToken += 1;
   answer = look.frag;
-  answerText = lengthOf(distance);
+  answerText = lengthOf(Math.round(distance));
+  markPoints.textContent = "";
   announce.textContent = `${answerText} away. ${points} points.`;
-  drawMarks();
-  answerMark.classList.remove("is-shown");
+  answerMark.classList.remove("is-landed", "is-bullseye");
   markLabel.classList.remove("is-shown");
-  requestAnimationFrame(() => {
-    answerMark.classList.add("is-shown");
-    markLabel.classList.add("is-shown");
-  });
-  tally();
+  answerMark.classList.add("is-shown");
+  reveal(look, distance, points);
+}
+
+async function reveal(look, distance, points) {
+  const token = ++revealToken;
+  const alive = () => token === revealToken;
   const last = index === LOOKS - 1;
-  revealTimers = [
-    setTimeout(() => frame(rectOf(look.frag)), PAUSE_BEFORE_DIVE),
-    setTimeout(last ? finish : nextLook, PAUSE_BEFORE_DIVE + DIVE + (last ? HOLD_AFTER_DIVE * 2 : HOLD_AFTER_DIVE)),
-  ];
+  // A tap inside the answer has no line to draw.
+  const inside = distance < look.frag.s / 2;
+  drawn = 0;
+  drawMarks();
+  await tween(inside ? 0 : DRAW, (t) => {
+    drawn = easeOut(t);
+    drawMarks();
+  }, alive);
+  if (!alive()) return;
+  land(points);
+  await wait(PAUSE_BEFORE_DIVE);
+  if (!alive()) return;
+  root.classList.add("is-diving");
+  await frame(rectOf(look.frag), false, DIVE);
+  if (!alive()) return;
+  await wait(last ? HOLD_AFTER_DIVE * 3 : HOLD_AFTER_DIVE);
+  if (!alive()) return;
+  if (last) finish();
+  else nextLook();
+}
+
+/** The answer lands: its ring snaps in, the ring beside the board answers, the points count up. */
+function land(points) {
+  const bullseye = points >= 90;
+  answerMark.classList.toggle("is-bullseye", bullseye);
+  restart(answerMark, "is-landed");
+  restart(loupe, "is-found");
+  markLabel.classList.add("is-shown");
+  markLabel.classList.toggle("is-bullseye", bullseye);
+  countUp(markPoints, 0, points, 650, (v) => `+${v}`);
+  buzz(bullseye ? [12, 70, 18] : 6);
+  tally(true);
 }
 
 function skipReveal() {
-  revealTimers.forEach(clearTimeout);
-  revealTimers = [];
+  revealToken += 1;
   if (index === LOOKS - 1) finish();
   else nextLook(true);
 }
@@ -513,7 +681,9 @@ function nextLook(quick = false) {
 function startLook(immediately = false) {
   const look = looks[index];
   marker = null;
-  answer = null;
+  guessMark.classList.remove("is-locked", "is-placed", "is-locking");
+  root.classList.remove("is-diving");
+  fadeAnswer();
   drawMarks();
   const onWhole = look.board.w === whole.w && look.board.h === whole.h;
   setClip(onWhole ? null : look.board);
@@ -524,21 +694,46 @@ function startLook(immediately = false) {
   phase = "place";
 }
 
-function tally() {
+/** The last answer's ring fades out rather than vanishing. */
+function fadeAnswer() {
+  if (!answer) return;
+  const token = ++answerToken;
+  answerMark.classList.remove("is-shown");
+  markLabel.classList.remove("is-shown");
+  setTimeout(() => {
+    if (token !== answerToken) return;
+    answer = null;
+    answerMark.classList.remove("is-landed", "is-bullseye");
+    drawMarks();
+  }, 450);
+}
+
+let shownTotal = 0;
+
+function tally(animate = false) {
   for (const [i, pip] of pips.entries()) {
     const points = result.points[i];
-    pip.style.setProperty("--p", points === undefined ? 0 : (points / 100).toFixed(2));
-    pip.classList.toggle("is-done", points !== undefined);
-    pip.classList.toggle("is-current", i === index && phase !== "done");
+    const done = points !== undefined;
+    if (animate && done && !pip.classList.contains("is-done")) restart(pip, "is-new");
+    pip.style.setProperty("--p", done ? (points / 100).toFixed(2) : 0);
+    pip.classList.toggle("is-done", done);
+    pip.classList.toggle("is-current", i === index && phase !== "done" && !done);
   }
   const total = result.points.reduce((sum, p) => sum + p, 0);
-  running.textContent = result.points.length ? String(total) : "";
+  if (!result.points.length) running.textContent = "";
+  else if (animate && total !== shownTotal) countUp(running, shownTotal, total, 650);
+  else if (!animate) {
+    running.countToken = (running.countToken ?? 0) + 1;
+    running.textContent = String(total);
+  }
+  shownTotal = total;
 }
 
 // ------------------------------------------------------------ the end
 
-function finish() {
-  revealTimers.forEach(clearTimeout);
+function finish(animated = true) {
+  revealToken += 1;
+  answerToken += 1;
   phase = "done";
   index = LOOKS;
   const deepest = looks[LOOKS - 1].frag;
@@ -546,24 +741,37 @@ function finish() {
   // Where the dive ended, marked on the whole painting.
   answer = { x: deepest.x, y: deepest.y, s: deepest.s };
   answerText = "";
-  answerMark.classList.add("is-shown");
+  answerMark.classList.remove("is-bullseye");
+  answerMark.classList.add("is-shown", "is-landed");
+  root.classList.remove("is-diving");
   root.classList.add("is-finished");
   setClip(null);
   loupeToken += 1;
-  showResult();
+  showResult(animated);
   relayout();
-  frame(whole);
+  frame(whole, !animated, 2400);
   tally();
 }
 
-function showResult() {
+function showResult(animated) {
   const total = result.points.reduce((sum, p) => sum + p, 0);
-  resultEl.querySelector(".total-number").textContent = String(total);
-  resultEl.querySelector(".result-rings").textContent = result.points.map(glyph).join("");
+  const totalEl = resultEl.querySelector(".total-number");
+  if (animated) countUp(totalEl, 0, total, 1300);
+  else totalEl.textContent = String(total);
+  const rings = resultEl.querySelector(".result-rings");
+  rings.replaceChildren(
+    ...result.points.map((points, i) => {
+      const ring = document.createElement("span");
+      ring.textContent = glyph(points);
+      ring.style.setProperty("--i", i);
+      return ring;
+    }),
+  );
+  resultEl.classList.toggle("is-animated", animated);
   resultEl.querySelector(".result-lengths").textContent = result.d.map(lengthOf).join(" · ");
   const { current } = streaks(store.results, today);
   const streakEl = resultEl.querySelector(".result-streak");
-  streakEl.hidden = archived || current < 1;
+  streakEl.hidden = archived || shuffled || current < 1;
   streakEl.textContent = current === 1 ? "First day of a streak" : `${current} days in a row`;
   const deepest = looks[LOOKS - 1].frag;
   const zoom = Math.min(MAX_MAGNIFICATION, 520 / deepest.s);
@@ -599,6 +807,10 @@ shareButton.addEventListener("click", async () => {
 
 function updateCountdown() {
   const next = resultEl.querySelector(".result-next");
+  if (shuffled) {
+    next.innerHTML = '<a href="./">Another painting</a>';
+    return;
+  }
   next.textContent = archived ? "" : `Next painting in ${formatCountdown(msUntilMidnight(new Date()))}`;
 }
 
@@ -607,7 +819,7 @@ function checkDay() {
   const now = todayNumber();
   if (now !== today) {
     today = now;
-    if (!archived && (phase === "done" || result.points.length === 0)) location.reload();
+    if (!archived && !shuffled && (phase === "done" || result.points.length === 0)) location.reload();
   }
   if (phase === "done") updateCountdown();
 }
@@ -649,10 +861,10 @@ new ResizeObserver(([entry]) => {
 }).observe(side);
 
 if (index >= LOOKS) {
-  finish();
+  finish(false);
 } else {
   if (!hintSeen && index === 0) ask.hidden = false;
   startLook(true);
 }
 
-if (params.has("debug")) window.daily = { viewer, looks, result, frame };
+if (params.has("debug")) window.daily = { viewer, looks, result, frame, get phase() { return phase; } };
