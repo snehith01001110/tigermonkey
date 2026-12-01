@@ -7,10 +7,12 @@
 // localStorage. Nothing here talks to a server except the tile host.
 import { cmPerImagePixel, encodeView, formatLength } from "./lib/view.js?v=8b8d175375";
 import {
+  DEFAULT_SCORING,
   GAME_NAME,
   LOOKS,
   dayNumber,
   formatCountdown,
+  formatDuration,
   fragmentPlan,
   glyph,
   localDate,
@@ -21,7 +23,8 @@ import {
   shareText,
   streaks,
   tileUrl,
-} from "./lib/daily.js?v=9a87d6c568";
+  timeFactor,
+} from "./lib/daily.js?v=d61e8c7c27";
 
 const root = document.documentElement;
 root.classList.remove("no-js");
@@ -30,6 +33,7 @@ const data = JSON.parse(document.getElementById("daily-data").textContent);
 const stage = document.getElementById("stage");
 const preview = document.querySelector(".preview");
 const side = document.querySelector(".side");
+const dial = document.querySelector(".dial");
 const loupe = document.querySelector(".loupe");
 const loupeCanvas = loupe.querySelector("canvas");
 const ask = document.querySelector(".ask");
@@ -90,6 +94,7 @@ const work = data.works[puzzle.slug];
 const looks = resolveLooks(puzzle, work.tiles);
 const mmPerPixel = cmPerImagePixel(work) * 10;
 const whole = { x: 0, y: 0, w: work.tiles.width, h: work.tiles.height };
+const scoring = { ...DEFAULT_SCORING, ...data.scoring };
 
 document.querySelector(".number").textContent = `${GAME_NAME} ${n}`;
 document.querySelector(".work-title").textContent = work.title;
@@ -101,6 +106,7 @@ document.title = `${GAME_NAME} ${n}`;
 const STORE = "art-daily";
 const store = shuffled ? { results: {} } : load();
 const result = (store.results[n] ??= { taps: [], d: [], points: [] });
+result.t ??= [];
 let index = Math.min(result.points.length, LOOKS);
 
 function load() {
@@ -424,7 +430,9 @@ async function drawLoupe(frag) {
   const first = coarse.level < sharp.level ? paint(coarse).catch(() => {}) : Promise.resolve();
   try {
     await first;
+    if (token === loupeToken && loupe.classList.contains("is-ready")) loupeShown(token);
     await paint(sharp);
+    if (token === loupeToken) loupeShown(token);
   } catch {
     if (token === loupeToken) showStatus("Part of this painting could not be loaded. Check your connection.");
   }
@@ -518,6 +526,76 @@ function drawMarks() {
   markLabel.style.translate = `${labelAt.x.toFixed(1)}px ${labelAt.y.toFixed(1)}px`;
 }
 
+// ------------------------------------------------------------ the clock
+//
+// Each look is timed from the moment its fragment shows and the board is in
+// place, to the tap that is locked in. Time with the page hidden does not
+// count. The ring around the fragment drains as the points fall.
+
+let clockStart = 0; // performance.now() when this look's clock started, 0 before
+let clockPaused = 0; // ms spent hidden since then
+let hiddenAt = 0;
+let placedAt = 0; // when the tap being locked in was let go
+let clockToken = 0;
+let boardReady = Promise.resolve();
+let loupeReady = null;
+let resolveLoupe = () => {};
+
+function loupeShown(token) {
+  if (token === loupeToken) resolveLoupe();
+}
+
+/** Start this look's clock once both its fragment and its board are showing. */
+function armClock(look) {
+  const token = ++clockToken;
+  clockStart = 0;
+  clockPaused = 0;
+  hiddenAt = document.hidden ? performance.now() : 0;
+  dial.classList.remove("is-timing", "is-stopped");
+  dial.style.removeProperty("--frozen");
+  Promise.all([loupeReady, boardReady]).then(() => {
+    if (token !== clockToken || phase === "reveal" || phase === "done") return;
+    // A reload part-way through a look carries on from when it first showed.
+    const saved = result.clock?.[0] === index ? result.clock[1] : 0;
+    const carried = saved ? Math.min(Math.max(0, Date.now() - saved), (scoring.grace + scoring.span) * 1000) : 0;
+    clockStart = performance.now() - carried;
+    if (!saved) {
+      result.clock = [index, Date.now()];
+      save();
+    }
+    dial.style.setProperty("--grace", `${scoring.grace}s`);
+    dial.style.setProperty("--span", `${scoring.span}s`);
+    dial.style.setProperty("--carried", `${-carried}ms`);
+    restart(dial, "is-timing");
+  });
+}
+
+/** Seconds this look has taken up to `at`. */
+function secondsTaken(at = performance.now()) {
+  if (!clockStart) return 0;
+  const hidden = clockPaused + (hiddenAt ? at - hiddenAt : 0);
+  return Math.max(0, (at - clockStart - hidden) / 1000);
+}
+
+/** Freeze the ring at the share of points kept. */
+function stopClock(seconds) {
+  clockToken += 1;
+  const late = 1 - (timeFactor(seconds, scoring) - scoring.slowest) / (1 - scoring.slowest);
+  dial.style.setProperty("--frozen", (late * 307.9).toFixed(1));
+  dial.classList.add("is-stopped");
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hiddenAt = performance.now();
+    dial.classList.add("is-paused");
+  } else {
+    if (hiddenAt) clockPaused += performance.now() - hiddenAt;
+    hiddenAt = 0;
+    dial.classList.remove("is-paused");
+  }
+});
+
 // ------------------------------------------------------------ playing
 
 let phase = "loading"; // place → lock → reveal → … → done
@@ -565,6 +643,7 @@ stage.addEventListener("pointerup", (event) => {
   if (!pressing) return;
   pressing = false;
   placeAt(event);
+  placedAt = performance.now();
   startLock(event.pointerType === "mouse" ? 450 : 750);
 });
 
@@ -607,11 +686,15 @@ function commit() {
   guessMark.classList.add("is-locked");
   buzz(10);
   const look = looks[index];
-  const { distance, points } = scoreLook(marker, look, data.scoring);
+  const seconds = secondsTaken(placedAt || performance.now());
+  stopClock(seconds);
+  const { distance, points } = scoreLook(marker, look, scoring, seconds);
   if (result.onDay === undefined) result.onDay = !archived && !shuffled && n === todayNumber();
   result.taps.push([Math.round(marker.x), Math.round(marker.y)]);
   result.d.push(Math.round(distance));
   result.points.push(points);
+  result.t.push(Math.round(seconds * 10) / 10);
+  delete result.clock;
   save();
   hideAsk();
   answerToken += 1;
@@ -687,8 +770,11 @@ function startLook(immediately = false) {
   drawMarks();
   const onWhole = look.board.w === whole.w && look.board.h === whole.h;
   setClip(onWhole ? null : look.board);
-  frame(look.board, immediately);
+  placedAt = 0;
+  loupeReady = new Promise((resolve) => (resolveLoupe = resolve));
+  boardReady = frame(look.board, immediately);
   drawLoupe(look.frag);
+  armClock(look);
   prefetch(looks[index + 1]);
   tally();
   phase = "place";
@@ -769,6 +855,8 @@ function showResult(animated) {
   );
   resultEl.classList.toggle("is-animated", animated);
   resultEl.querySelector(".result-lengths").textContent = result.d.map(lengthOf).join(" · ");
+  const seconds = totalSeconds();
+  resultEl.querySelector(".result-time").textContent = seconds ? `in ${formatDuration(seconds)}` : "";
   const { current } = streaks(store.results, today);
   const streakEl = resultEl.querySelector(".result-streak");
   streakEl.hidden = archived || shuffled || current < 1;
@@ -777,14 +865,14 @@ function showResult(animated) {
   const zoom = Math.min(MAX_MAGNIFICATION, 520 / deepest.s);
   resultEl.querySelector(".explore").href = `../${puzzle.slug}/${encodeView({ x: deepest.x / work.tiles.width, y: deepest.y / work.tiles.height, zoom })}`;
   resultEl.hidden = false;
-  loupe.hidden = true;
+  dial.hidden = true;
   updateCountdown();
 }
 
 const shareButton = resultEl.querySelector(".share");
 const shareTextArea = resultEl.querySelector(".share-text");
 shareButton.addEventListener("click", async () => {
-  const text = shareText({ n, points: result.points, lengths: result.d.map(lengthOf), url: `${data.pageUrl}?n=${n}` });
+  const text = shareText({ n, points: result.points, lengths: result.d.map(lengthOf), seconds: totalSeconds(), url: `${data.pageUrl}?n=${n}` });
   if (navigator.share && !finePointer) {
     try {
       await navigator.share({ text });
@@ -804,6 +892,10 @@ shareButton.addEventListener("click", async () => {
     shareTextArea.select();
   }
 });
+
+function totalSeconds() {
+  return (result.t ?? []).reduce((sum, t) => sum + t, 0);
+}
 
 function updateCountdown() {
   const next = resultEl.querySelector(".result-next");

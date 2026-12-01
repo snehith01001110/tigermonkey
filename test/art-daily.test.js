@@ -6,6 +6,7 @@ import {
   dateOfDay,
   dayNumber,
   formatCountdown,
+  formatDuration,
   fragmentPlan,
   glyph,
   levelSize,
@@ -19,6 +20,7 @@ import {
   streaks,
   tileUrl,
   tilesForBox,
+  timeFactor,
 } from "../art/lib/daily.js";
 
 const tiles = (width, height) => ({ width, height, tileSize: 1024, overlap: 1, format: "jpeg" });
@@ -141,9 +143,28 @@ test("scoring: 100 in the bullseye, falling with distance, little for a blind ta
   assert.equal(scoreLook({ x: 2100, y: 1500 }, tiny).points, 100);
 });
 
+test("taking longer keeps fewer points, but never none", () => {
+  assert.equal(timeFactor(0), 1);
+  assert.equal(timeFactor(3), 1, "a short grace");
+  assert.ok(timeFactor(10) < 1 && timeFactor(10) > timeFactor(20));
+  assert.equal(timeFactor(33), 0.3);
+  assert.equal(timeFactor(600), 0.3, "a slow find still counts");
+  const look = { board: { x: 0, y: 0, w: 4000, h: 3000 }, frag: { x: 1000, y: 1000, s: 800 } };
+  assert.equal(scoreLook({ x: 1000, y: 1000 }, look, undefined, 2).points, 100);
+  assert.equal(scoreLook({ x: 1000, y: 1000 }, look, undefined, 18).points, 65);
+  let last = 101;
+  for (let t = 0; t <= 60; t += 1) {
+    const { points } = scoreLook({ x: 1600, y: 1300 }, look, undefined, t);
+    assert.ok(points <= last, `monotone at ${t} s`);
+    last = points;
+  }
+  assert.equal(formatDuration(41.4), "41 s");
+  assert.equal(formatDuration(125), "2 min 5 s");
+});
+
 test("share text spoils nothing and links back to the same puzzle", () => {
-  const text = shareText({ n: 12, points: [100, 80, 50, 20, 0], lengths: ["1.1 m", "9 cm", "2 cm", "4 mm", "1 mm"], url: "https://tigermonkey.com/art/daily/?n=12" });
-  assert.equal(text, "Fleck 12 · 250/500\n●◕◑◔○\n1.1 m · 9 cm · 2 cm · 4 mm · 1 mm\nhttps://tigermonkey.com/art/daily/?n=12");
+  const text = shareText({ n: 12, points: [100, 80, 50, 20, 0], lengths: ["1.1 m", "9 cm", "2 cm", "4 mm", "1 mm"], seconds: 41.2, url: "https://tigermonkey.com/art/daily/?n=12" });
+  assert.equal(text, "Fleck 12 · 250/500 · 41 s\n●◕◑◔○\n1.1 m · 9 cm · 2 cm · 4 mm · 1 mm\nhttps://tigermonkey.com/art/daily/?n=12");
   const catalogue = JSON.parse(readFileSync(new URL("../art/works.json", import.meta.url), "utf8"));
   for (const work of catalogue.works) {
     assert.ok(!text.includes(work.title) && !text.includes(work.artist));

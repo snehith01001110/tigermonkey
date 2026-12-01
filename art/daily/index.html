@@ -19,9 +19,9 @@
   <link rel="preconnect" href="https://art-tiles.snehithn5.workers.dev" crossorigin>
   <link rel="preload" href="../fonts/eb-garamond-roman.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../fonts/eb-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../art.css?v=f76a5bc51f">
+  <link rel="stylesheet" href="../art.css?v=b973407b27">
   <script src="../vendor/openseadragon.min.js?v=4e6fe44274" defer></script>
-  <script type="module" src="../daily.js?v=77c7396dd2"></script>
+  <script type="module" src="../daily.js?v=b93b4c905a"></script>
 </head>
 <body class="viewer daily">
   <main id="stage" class="stage" aria-label="The painting. Tap where the fragment is."></main>
@@ -44,12 +44,19 @@
   <span class="mark-label" aria-hidden="true" hidden><span class="mark-distance"></span><span class="mark-points"></span></span>
 
   <aside class="side">
-    <div class="loupe"><canvas width="1" height="1"></canvas></div>
+    <div class="dial">
+      <div class="loupe"><canvas width="1" height="1"></canvas></div>
+      <svg class="timer" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="49"></circle>
+        <circle class="left" cx="50" cy="50" r="49"></circle>
+      </svg>
+    </div>
     <p class="ask" hidden>Where is this?</p>
     <section class="result" hidden>
       <p class="result-total"><span class="total-number"></span><span class="total-of">/500</span></p>
       <p class="result-rings" aria-hidden="true"></p>
       <p class="result-lengths"></p>
+      <p class="result-time"></p>
       <p class="result-streak" hidden></p>
       <p class="result-actions">
         <button class="share" type="button">Share</button>

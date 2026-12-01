@@ -752,6 +752,67 @@ a.wordmark:hover {
   text-align: center;
 }
 
+/* The fragment, with a ring just outside it that drains as the points fall. */
+.dial {
+  position: relative;
+  flex: none;
+}
+
+.dial[hidden] {
+  display: none;
+}
+
+.timer {
+  position: absolute;
+  inset: -7px;
+  width: calc(100% + 14px);
+  height: calc(100% + 14px);
+  rotate: -90deg;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+}
+
+.timer circle {
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.timer .track {
+  stroke: rgba(236, 231, 220, 0.14);
+}
+
+.timer .left {
+  stroke: var(--ink);
+  stroke-dasharray: 307.9 307.9;
+  stroke-dashoffset: 0;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+}
+
+.dial.is-timing .timer .left {
+  opacity: 1;
+  animation: drain var(--span, 30s) linear both;
+  animation-delay: calc(var(--grace, 3s) + var(--carried, 0ms));
+}
+
+.dial.is-paused .timer .left {
+  animation-play-state: paused;
+}
+
+.dial.is-stopped .timer .left {
+  opacity: 1;
+  animation: none;
+  stroke-dashoffset: var(--frozen, 0);
+  transition: stroke-dashoffset 0.25s var(--ease);
+}
+
+@keyframes drain {
+  to {
+    stroke-dashoffset: 307.9;
+  }
+}
+
 .loupe {
   position: relative;
   width: var(--loupe);
@@ -1123,6 +1184,7 @@ a.wordmark:hover {
 }
 
 .result.is-animated .result-lengths,
+.result.is-animated .result-time,
 .result.is-animated .result-streak,
 .result.is-animated .result-actions,
 .result.is-animated .result-next {
@@ -1150,6 +1212,7 @@ a.wordmark:hover {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+.result-time,
 .result-streak,
 .result-next {
   font-size: 15px;

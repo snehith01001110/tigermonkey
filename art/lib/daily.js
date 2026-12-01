@@ -55,6 +55,15 @@ export function formatCountdown(ms) {
   return h ? `${h} h ${m} min` : `${m} min`;
 }
 
+/** "41 s", "2 min 5 s" */
+export function formatDuration(seconds) {
+  const whole = Math.max(0, Math.round(seconds));
+  if (whole < 60) return `${whole} s`;
+  const m = Math.floor(whole / 60);
+  const s = whole % 60;
+  return s ? `${m} min ${s} s` : `${m} min`;
+}
+
 /** Puzzles repeat from the start if the schedule ever runs out. */
 export function puzzleFor(days, n) {
   if (!days.length || !(n >= 1)) return null;
@@ -81,21 +90,33 @@ export function resolveLooks(puzzle, tiles) {
   return looks;
 }
 
-export const DEFAULT_SCORING = { k: 9, bull: 0.3, floor: 0.03 };
+// k, bull and floor shape the distance score. Time: full points for `grace`
+// seconds, then falling evenly over `span` seconds to `slowest` of them.
+export const DEFAULT_SCORING = { k: 9, bull: 0.3, floor: 0.03, grace: 3, span: 30, slowest: 0.3 };
+
+/** The share of the points kept after taking `seconds` to answer. */
+export function timeFactor(seconds, scoring = DEFAULT_SCORING) {
+  const { grace, span, slowest } = { ...DEFAULT_SCORING, ...scoring };
+  const late = Math.min(1, Math.max(0, (seconds - grace) / span));
+  return slowest + (1 - slowest) * (1 - late);
+}
 
 /**
  * Score one tap. Inside the bullseye (the middle of the fragment, never
  * smaller than a fingertip on the board) is 100; beyond it points fall away
- * with distance relative to the board, so a blind tap earns little.
+ * with distance relative to the board, so a blind tap earns little. The
+ * longer the tap took, the less of that is kept.
  * @param {{ x: number, y: number }} tap image pixels
  * @param {{ board: { w: number, h: number }, frag: { x: number, y: number, s: number } }} look
+ * @param {number} seconds time taken to answer
  */
-export function scoreLook(tap, look, scoring = DEFAULT_SCORING) {
+export function scoreLook(tap, look, scoring = DEFAULT_SCORING, seconds = 0) {
   const { k, bull, floor } = { ...DEFAULT_SCORING, ...scoring };
   const distance = Math.hypot(tap.x - look.frag.x, tap.y - look.frag.y);
   const diagonal = Math.hypot(look.board.w, look.board.h);
   const radius = Math.max(bull * look.frag.s, floor * diagonal);
-  const points = Math.round(100 * Math.exp((-k * Math.max(0, distance - radius)) / diagonal));
+  const accuracy = Math.exp((-k * Math.max(0, distance - radius)) / diagonal);
+  const points = Math.round(100 * accuracy * timeFactor(seconds, scoring));
   return { distance, points };
 }
 
@@ -112,10 +133,11 @@ export function glyph(points) {
  * The text a player shares. It names no painting and no place, so it spoils
  * nothing, and it links to the same puzzle so friends play the one they saw.
  */
-export function shareText({ n, points, lengths, url }) {
+export function shareText({ n, points, lengths, seconds, url }) {
   const total = points.reduce((sum, p) => sum + p, 0);
+  const time = seconds > 0 ? ` · ${formatDuration(seconds)}` : "";
   return [
-    `${GAME_NAME} ${n} · ${total}/${points.length * 100}`,
+    `${GAME_NAME} ${n} · ${total}/${points.length * 100}${time}`,
     points.map(glyph).join(""),
     lengths.join(" · "),
     url,
