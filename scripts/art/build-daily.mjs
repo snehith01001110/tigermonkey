@@ -71,12 +71,20 @@ if (!rebuild) {
 if (schedule.epoch !== EPOCH) throw new Error(`Schedule epoch ${schedule.epoch} differs from ${EPOCH}`);
 if (sheetsDir) await mkdir(sheetsDir, { recursive: true });
 
+// Where each painting's looks on the whole board have already been, so later days go elsewhere.
+const used = new Map();
+for (const day of schedule.days) {
+  for (const look of day.looks) if (!look.nest) (used.get(day.slug) ?? used.set(day.slug, []).get(day.slug)).push(look);
+}
+
 for (let n = schedule.days.length + 1; n <= target; n += 1) {
   const slug = ORDER[(n - 1) % ORDER.length];
   const work = works.get(slug);
   const { weekday } = dateOfDay(n, EPOCH);
   const random = rng(`${n}:${slug}`);
-  const looks = await planDay(work, WEEKDAY_DIFFICULTY[weekday], random);
+  const past = used.get(slug) ?? [];
+  const looks = await planDay(work, WEEKDAY_DIFFICULTY[weekday], random, past);
+  used.set(slug, [...past, ...looks.filter((look) => !look.nest)]);
   schedule.days.push({ slug, looks: looks.map(({ x, y, s, nest }) => (nest ? { x, y, s, nest } : { x, y, s })) });
   if (sheetsDir) await contactSheet(work, looks, join(sheetsDir, `day-${String(n).padStart(3, "0")}.jpg`));
   process.stdout.write(`${n} ${slug} ${looks.map((look) => `${look.nest ? "↳" : ""}${look.s}`).join(" ")}\n`);
@@ -118,7 +126,7 @@ function ladder(work, difficulty) {
   return sizes(fits(1, ratio) ? 1 : 0, ratio);
 }
 
-async function planDay(work, difficulty, random) {
+async function planDay(work, difficulty, random, past = []) {
   const looks = [];
   for (const { s, nest } of ladder(work, difficulty)) {
     const prev = looks.at(-1);
@@ -126,7 +134,7 @@ async function planDay(work, difficulty, random) {
       ? { x: prev.x - prev.s / 2, y: prev.y - prev.s / 2, w: prev.s, h: prev.s }
       : { x: 0, y: 0, w: work.tiles.width, h: work.tiles.height };
     const side = Math.round(s);
-    const spot = await chooseFragment(work, board, side, nest ? [] : looks, random);
+    const spot = await chooseFragment(work, board, side, nest ? [] : looks, random, nest ? [] : past);
     looks.push({ ...spot, s: side, nest, board });
   }
   return looks;
@@ -137,7 +145,7 @@ async function planDay(work, difficulty, random) {
  * in flat dark varnish or bare paper, and unlike the rest of the board, so it
  * can actually be found. Picks at random among the best, seeded by the day.
  */
-async function chooseFragment(work, board, s, earlier, random) {
+async function chooseFragment(work, board, s, earlier, random, past = []) {
   const image = await analysisImage(work, board, s);
   const k = image.width / board.w; // analysis pixels per scan pixel
   const f = s * k;
@@ -186,9 +194,43 @@ async function chooseFragment(work, board, s, earlier, random) {
   if (!pool.length) pool = candidates;
   for (const candidate of pool) candidate.score = candidate.texture * (1 - candidate.ambiguity) ** 3;
   pool.sort((a, b) => b.score - a.score);
-  const best = pool.slice(0, Math.max(4, Math.ceil(pool.length * 0.12)));
-  const pick = best[Math.floor(random() * best.length)];
+  // Any spot in the better half can be found; taking only the very best keeps
+  // landing on the same few details, so spread the choice over the board.
+  const good = pool.slice(0, Math.max(4, Math.ceil(pool.length * 0.5)));
+  // A 3×3 grid over the allowed area: pick a cell, then a spot in it. Cells
+  // this painting's earlier days already used are much less likely.
+  const cells = new Map();
+  const cellOf = (p) => {
+    const cx = Math.min(2, Math.floor(((p.x - minX) / Math.max(1, maxX - minX)) * 3));
+    const cy = Math.min(2, Math.floor(((p.y - minY) / Math.max(1, maxY - minY)) * 3));
+    return cy * 3 + cx;
+  };
+  for (const candidate of good) {
+    const key = cellOf(candidate);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(candidate);
+  }
+  const recent = past.slice(-12);
+  const weights = [...cells.keys()].map((key) => {
+    const visits = recent.reduce((sum, look) => sum + (cellOf(look) === key ? 1 : 0), 0);
+    return 1 / (1 + 3 * visits);
+  });
+  const cell = [...cells.values()][weightedIndex(weights, random)];
+  // In the cell, keep clear of earlier days' spots, and favour the clearer details.
+  const fresh = cell.filter((candidate) => past.every((look) => Math.hypot(look.x - candidate.x, look.y - candidate.y) > Math.max(look.s, s) * 0.75));
+  const choices = fresh.length ? fresh : cell;
+  const pick = choices[weightedIndex(choices.map((candidate) => Math.sqrt(candidate.score) + 1e-6), random)];
   return { x: Math.round(pick.x), y: Math.round(pick.y) };
+}
+
+function weightedIndex(weights, random) {
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  let r = random() * total;
+  for (const [i, w] of weights.entries()) {
+    r -= w;
+    if (r <= 0) return i;
+  }
+  return weights.length - 1;
 }
 
 function paintRect(work) {

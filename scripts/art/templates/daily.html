@@ -51,6 +51,7 @@
         <circle class="left" cx="50" cy="50" r="49"></circle>
       </svg>
     </div>
+    <p class="worth" aria-hidden="true"><span class="worth-number">100</span><span class="worth-unit">pts</span></p>
     <p class="ask" hidden>Where is this?</p>
     <section class="result" hidden>
       <p class="result-total"><span class="total-number"></span><span class="total-of">/500</span></p>
@@ -69,7 +70,12 @@
 
   <header class="bar bar-top">
     <a class="wordmark" href="../">Art</a>
-    <span class="wordmark number"></span>
+    <span class="bar-end">
+      <span class="wordmark number"></span>
+      <button class="fullscreen" type="button" aria-label="Full screen" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="enter" d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/><path class="leave" d="M7 2v5H2M18 7h-5V2M13 18v-5h5M2 13h5v5"/></svg>
+      </button>
+    </span>
   </header>
 
   <footer class="bar bar-bottom">

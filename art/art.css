@@ -774,12 +774,12 @@ a.wordmark:hover {
 }
 
 .timer circle {
-  stroke-width: 1.5;
+  stroke-width: 2.5;
   vector-effect: non-scaling-stroke;
 }
 
 .timer .track {
-  stroke: rgba(236, 231, 220, 0.14);
+  stroke: rgba(236, 231, 220, 0.16);
 }
 
 .timer .left {
@@ -792,25 +792,99 @@ a.wordmark:hover {
 
 .dial.is-timing .timer .left {
   opacity: 1;
-  animation: drain var(--span, 30s) linear both;
-  animation-delay: calc(var(--grace, 3s) + var(--carried, 0ms));
 }
 
-.dial.is-paused .timer .left {
-  animation-play-state: paused;
+/* What the look is still worth, counting down as the ring drains. */
+.worth {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  font-size: 28px;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  opacity: 0.35;
+  transition: opacity 0.4s var(--ease);
 }
 
-.dial.is-stopped .timer .left {
+.worth.is-timing {
   opacity: 1;
-  animation: none;
-  stroke-dashoffset: var(--frozen, 0);
-  transition: stroke-dashoffset 0.25s var(--ease);
 }
 
-@keyframes drain {
-  to {
-    stroke-dashoffset: 307.9;
+.worth.is-stopped {
+  opacity: 0.6;
+}
+
+.worth[hidden] {
+  display: none;
+}
+
+.worth-unit {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.worth-number {
+  display: inline-block;
+}
+
+.worth-number.is-tick {
+  animation: tick 0.35s var(--ease);
+}
+
+@keyframes tick {
+  from {
+    translate: 0 -4px;
+    opacity: 0.4;
   }
+}
+
+/* Full screen, beside the puzzle number. */
+.bar-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fullscreen {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.3s var(--ease);
+}
+
+.fullscreen:hover {
+  opacity: 1;
+}
+
+.fullscreen[hidden] {
+  display: none;
+}
+
+.fullscreen svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 1.5px rgba(17, 16, 15, 0.85));
+}
+
+.fullscreen .leave,
+.is-fullscreen .fullscreen .enter {
+  display: none;
+}
+
+.is-fullscreen .fullscreen .leave {
+  display: inline;
 }
 
 .loupe {
@@ -1292,6 +1366,10 @@ a.wordmark:hover {
 
   .result-total {
     font-size: 48px;
+  }
+
+  .worth {
+    font-size: 22px;
   }
 
   .result-actions {

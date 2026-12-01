@@ -34,6 +34,9 @@ const stage = document.getElementById("stage");
 const preview = document.querySelector(".preview");
 const side = document.querySelector(".side");
 const dial = document.querySelector(".dial");
+const timerLeft = dial.querySelector(".timer .left");
+const worth = document.querySelector(".worth");
+const worthNumber = worth.querySelector(".worth-number");
 const loupe = document.querySelector(".loupe");
 const loupeCanvas = loupe.querySelector("canvas");
 const ask = document.querySelector(".ask");
@@ -552,7 +555,8 @@ function armClock(look) {
   clockPaused = 0;
   hiddenAt = document.hidden ? performance.now() : 0;
   dial.classList.remove("is-timing", "is-stopped");
-  dial.style.removeProperty("--frozen");
+  worth.classList.remove("is-timing", "is-stopped", "is-falling");
+  showWorth(0);
   Promise.all([loupeReady, boardReady]).then(() => {
     if (token !== clockToken || phase === "reveal" || phase === "done") return;
     // A reload part-way through a look carries on from when it first showed.
@@ -563,11 +567,31 @@ function armClock(look) {
       result.clock = [index, Date.now()];
       save();
     }
-    dial.style.setProperty("--grace", `${scoring.grace}s`);
-    dial.style.setProperty("--span", `${scoring.span}s`);
-    dial.style.setProperty("--carried", `${-carried}ms`);
-    restart(dial, "is-timing");
+    dial.classList.add("is-timing");
+    worth.classList.add("is-timing");
+    tick(token);
   });
+}
+
+const RING = 307.9; // the timer circle's length
+
+/** Show what this look is still worth: the ring drains and the number counts down with it. */
+function showWorth(seconds) {
+  const factor = timeFactor(seconds, scoring);
+  const late = 1 - (factor - scoring.slowest) / (1 - scoring.slowest);
+  timerLeft.style.strokeDashoffset = (late * RING).toFixed(1);
+  const value = String(Math.round(100 * factor));
+  if (worthNumber.textContent !== value) {
+    worthNumber.textContent = value;
+    worth.classList.toggle("is-falling", factor < 1);
+    if (factor < 1 && !reduceMotion) restart(worthNumber, "is-tick");
+  }
+}
+
+function tick(token) {
+  if (token !== clockToken) return;
+  showWorth(secondsTaken());
+  requestAnimationFrame(() => tick(token));
 }
 
 /** Seconds this look has taken up to `at`. */
@@ -577,22 +601,20 @@ function secondsTaken(at = performance.now()) {
   return Math.max(0, (at - clockStart - hidden) / 1000);
 }
 
-/** Freeze the ring at the share of points kept. */
+/** Freeze the ring and the number at what the tap kept. */
 function stopClock(seconds) {
   clockToken += 1;
-  const late = 1 - (timeFactor(seconds, scoring) - scoring.slowest) / (1 - scoring.slowest);
-  dial.style.setProperty("--frozen", (late * 307.9).toFixed(1));
+  showWorth(seconds);
   dial.classList.add("is-stopped");
+  worth.classList.add("is-stopped");
 }
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     hiddenAt = performance.now();
-    dial.classList.add("is-paused");
   } else {
     if (hiddenAt) clockPaused += performance.now() - hiddenAt;
     hiddenAt = 0;
-    dial.classList.remove("is-paused");
   }
 });
 
@@ -866,6 +888,7 @@ function showResult(animated) {
   resultEl.querySelector(".explore").href = `../${puzzle.slug}/${encodeView({ x: deepest.x / work.tiles.width, y: deepest.y / work.tiles.height, zoom })}`;
   resultEl.hidden = false;
   dial.hidden = true;
+  worth.hidden = true;
   updateCountdown();
 }
 
@@ -934,6 +957,29 @@ function hideAsk() {
   try {
     localStorage.setItem(HINT_KEY, "1");
   } catch {}
+}
+
+// ------------------------------------------------------------ full screen
+
+const fullscreenButton = document.querySelector(".fullscreen");
+const fullscreenElement = () => document.fullscreenElement ?? document.webkitFullscreenElement;
+const canFullscreen = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+if (canFullscreen) {
+  fullscreenButton.hidden = false;
+  fullscreenButton.addEventListener("click", () => {
+    if (fullscreenElement()) (document.exitFullscreen ?? document.webkitExitFullscreen).call(document);
+    else {
+      const request = root.requestFullscreen ?? root.webkitRequestFullscreen;
+      Promise.resolve(request.call(root)).catch(() => {});
+    }
+  });
+  const sync = () => {
+    const on = Boolean(fullscreenElement());
+    root.classList.toggle("is-fullscreen", on);
+    fullscreenButton.setAttribute("aria-label", on ? "Leave full screen" : "Full screen");
+  };
+  document.addEventListener("fullscreenchange", sync);
+  document.addEventListener("webkitfullscreenchange", sync);
 }
 
 // ------------------------------------------------------------ start
