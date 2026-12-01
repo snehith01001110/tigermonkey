@@ -374,6 +374,130 @@
         "overlap": 1,
         "format": "jpeg"
       }
+    },
+    {
+      "slug": "the-hunters-in-the-snow",
+      "title": "The Hunters in the Snow",
+      "artist": "Pieter Bruegel the Elder",
+      "year": "1565",
+      "medium": "Oil on oak panel",
+      "heightCm": 116.5,
+      "widthCm": 162,
+      "paint": [
+        1228,
+        893,
+        38484,
+        27975
+      ],
+      "collection": "Kunsthistorisches Museum, Vienna",
+      "accession": "GG 1838",
+      "credit": "Kunsthistorisches Museum, Vienna, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:The_Hunters_in_the_Snow.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/d/d5/The_Hunters_in_the_Snow.jpg",
+        "sha1": "567c2e3e3e2ef0c190c10c49a333f872ed81c358"
+      },
+      "quality": 75,
+      "tiles": {
+        "width": 40940,
+        "height": 29761,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-third-of-may-1808",
+      "title": "The Third of May 1808",
+      "artist": "Francisco de Goya",
+      "year": "1814",
+      "medium": "Oil on canvas",
+      "heightCm": 268,
+      "widthCm": 347,
+      "paint": [
+        450,
+        347,
+        29100,
+        22437
+      ],
+      "collection": "Museo Nacional del Prado, Madrid",
+      "accession": "P000749",
+      "credit": "Museo del Prado in Google Earth, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:El_Tres_de_Mayo,_by_Francisco_de_Goya,_from_Prado_in_Google_Earth.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/48/El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_in_Google_Earth.jpg",
+        "sha1": "719480b515edd3b965d118edfd1d497a20dbf024"
+      },
+      "quality": 75,
+      "tiles": {
+        "width": 30000,
+        "height": 23131,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "the-descent-from-the-cross",
+      "title": "The Descent from the Cross",
+      "artist": "Rogier van der Weyden",
+      "year": "before 1443",
+      "medium": "Oil on oak panel",
+      "heightCm": 204.5,
+      "widthCm": 261.5,
+      "paint": [
+        450,
+        349,
+        29100,
+        22579
+      ],
+      "collection": "Museo Nacional del Prado, Madrid",
+      "accession": "P002825",
+      "credit": "Museo del Prado in Google Earth, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:El_Descendimiento,_by_Rogier_van_der_Weyden,_from_Prado_in_Google_Earth.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/5a/El_Descendimiento%2C_by_Rogier_van_der_Weyden%2C_from_Prado_in_Google_Earth.jpg",
+        "sha1": "1931e907c890c3c576e1cc54fc6f6dc8be9178a7"
+      },
+      "quality": 75,
+      "tiles": {
+        "width": 30000,
+        "height": 23277,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
+    },
+    {
+      "slug": "portrait-of-a-cardinal",
+      "title": "Portrait of a Cardinal",
+      "artist": "Raphael",
+      "year": "c. 1510–11",
+      "medium": "Oil on panel",
+      "heightCm": 79,
+      "widthCm": 61,
+      "paint": [
+        233,
+        300,
+        22824,
+        29400
+      ],
+      "collection": "Museo Nacional del Prado, Madrid",
+      "accession": "P000299",
+      "credit": "Museo del Prado in Google Earth, via Wikimedia Commons",
+      "source": {
+        "page": "https://commons.wikimedia.org/wiki/File:Portrait_of_a_Cardinal,_by_Raffael,_from_Prado_in_Google_Earth.jpg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Portrait_of_a_Cardinal%2C_by_Raffael%2C_from_Prado_in_Google_Earth.jpg",
+        "sha1": "97f63fbf535a1859de31820acd0dad3edd23b9f2"
+      },
+      "quality": 80,
+      "tiles": {
+        "width": 23290,
+        "height": 30000,
+        "tileSize": 1024,
+        "overlap": 1,
+        "format": "jpeg"
+      }
     }
   ]
 }

@@ -22,22 +22,26 @@ const scheduleFile = join(artDir, "daily", "puzzles.json");
 
 const EPOCH = "2026-11-30"; // puzzle 1, a Monday
 // The order the paintings come round in: well-known first, big and small mixed.
-// Fifteen works means each returns every fifteen days.
+// Nineteen works means each returns every nineteen days.
 const ORDER = [
   "the-starry-night",
   "the-great-wave",
+  "the-hunters-in-the-snow",
   "the-night-watch",
   "girl-with-a-pearl-earring",
   "the-garden-of-earthly-delights",
   "the-kiss",
+  "the-third-of-may-1808",
   "las-meninas",
   "the-scream",
   "a-sunday-on-la-grande-jatte",
   "the-birth-of-venus",
+  "the-descent-from-the-cross",
   "the-tower-of-babel",
   "woman-with-a-parasol",
   "the-ambassadors",
   "ginevra-de-benci",
+  "portrait-of-a-cardinal",
   "the-bedroom",
 ];
 // Smallest fragment, in scan pixels: below this the ring would be drawn blurred.
